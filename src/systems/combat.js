@@ -174,6 +174,12 @@ export class Combat {
     if(warning) warning.textContent='SQUADRON CHECK // NOVA AND RAZOR ON YOUR WING';
   }
 
+  recordLeaderDefeat(target) {
+    if (!target || (!target.leaderId && !target.namedAce)) return false;
+    this.game.campaign?.onLeaderDefeated(target);
+    return true;
+  }
+
   addScore(points) {
     this.score += points;
     this.game.score = this.score;
@@ -614,7 +620,7 @@ export class Combat {
           if(target.hp<=0){
             this.createExplosion(target.group.position.clone(),0x9b8cff,.7);
             this.game.scene.remove(target.group);
-            if(target.decoy){this.addScore(10);}else{shot.userData.owner.kills++; this.addScore(50); this.totalKills++; if(target.namedAce) this.game.campaign.onLeaderDefeated(target); this.game.campaign.onDroneDestroyed();}
+            if(target.decoy){this.addScore(10);}else{shot.userData.owner.kills++; this.addScore(50); this.totalKills++; if(target.leaderId || target.namedAce) this.recordLeaderDefeat(target); this.game.campaign.onDroneDestroyed();}
           }
         }
         this.game.scene.remove(shot); shot.userData.dead=true;
@@ -890,8 +896,8 @@ export class Combat {
             this.createExplosion(target.group.position.clone(), 0xff8a62, .85);
             this.game.scene.remove(target.group);
             if (target.decoy) this.addScore(10); else { this.addScore(target.namedAce ? 500 : 100); this.totalKills++; }
-            if (target.namedAce) {
-              this.game.campaign.onLeaderDefeated(target);
+            if (target.leaderId || target.namedAce) {
+              this.recordLeaderDefeat(target);
               const warning=document.querySelector('#warning');
               if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : target.leaderId==='torvan-kreel' ? 'SIEGE BATTERIES SILENCED // IRON TYRANT DESTROYED' : target.leaderId==='seren-valk' ? 'VEIL JAMMER DOWN // FALSE CONTACTS CLEARED' : target.leaderId==='vexa-rhyne' ? 'NIGHTJAR EXPOSED // VEXA RHYNE DEFEATED' : target.leaderId==='lucan-threx' ? 'FORMATION BROKEN // CROW VECTOR DEFEATED' : target.leaderId==='cira-dorne' ? 'REDLINE COLD // CIRA DORNE DEFEATED' : 'ACE DOWN // SILAS VEYR · REAPER';
             }
@@ -966,7 +972,7 @@ export class Combat {
             this.game.scene.remove(missile.mesh); missile.dead=true; continue;
           }
           lock.target.hp = 0; this.game.scene.remove(lock.target.group);
-          if (lock.target.namedAce) this.game.campaign.onLeaderDefeated(lock.target);
+          if (lock.target.leaderId || lock.target.namedAce) this.recordLeaderDefeat(lock.target);
           this.createExplosion(lock.target.group.position.clone(),0xff8a62,1.25);
           if(lock.target.decoy){this.addScore(10);}else{this.addScore(100); this.totalKills++; this.game.campaign.onDroneDestroyed();}
         } else if (lock.kind === 'core' && this.boss && lock.target.visible) {
