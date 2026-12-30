@@ -5,6 +5,7 @@ import { Weather } from '../systems/weather.js';
 import { Combat } from '../systems/combat.js';
 import { FrontierSystems } from '../systems/frontier.js';
 import { Campaign } from '../systems/campaign.js';
+import { loadProgression, saveProgression } from '../systems/progression.js';
 
 export class Game {
   constructor(canvas) {
@@ -27,7 +28,9 @@ export class Game {
     this.paused = false;
     this.selectedAircraftId = localStorage.getItem('future-aircraft') || 'vanguard';
     this.aircraft = AIRCRAFT[this.selectedAircraftId] || AIRCRAFT.vanguard;
-    this.health = this.aircraft.maxHealth;
+    this.progression = loadProgression();
+    this.applyUpgrades();
+    this.health = this.maxHealth;
     this.speed = 0;
     this.boost = 100;
     this.cameraMode = 0;
@@ -48,6 +51,24 @@ export class Game {
     this.resize();
     addEventListener('resize', () => this.resize());
     this.animate();
+  }
+
+  applyUpgrades() {
+    const levels = this.progression.upgrades;
+    this.maxHealth = Math.round(this.aircraft.maxHealth * (1 + levels.armour * 0.1));
+    this.cruiseSpeed = this.aircraft.cruiseSpeed * (1 + levels.engine * 0.05);
+    this.boostSpeed = this.aircraft.boostSpeed * (1 + levels.engine * 0.05);
+    this.weaponLevel = levels.weapon;
+    this.health = Math.min(this.health || this.maxHealth, this.maxHealth);
+  }
+
+  awardMission(key, credits) {
+    if (this.progression.missions[key]) return false;
+    this.progression.missions[key] = true;
+    this.progression.credits += credits;
+    saveProgression(this.progression);
+    dispatchEvent(new Event('progression-updated'));
+    return true;
   }
 
   bind() {
@@ -114,7 +135,7 @@ export class Game {
     this.jet.position.y = THREE.MathUtils.damp(this.jet.position.y, 2 + targetY * 3, 2.7, dt);
     this.jet.rotation.z = THREE.MathUtils.damp(this.jet.rotation.z, -targetX * 0.48, 4, dt);
     this.jet.rotation.x = THREE.MathUtils.damp(this.jet.rotation.x, targetY * 0.16, 3, dt);
-    this.speed = THREE.MathUtils.damp(this.speed, boosting ? this.aircraft.boostSpeed : this.aircraft.cruiseSpeed, 1.4, dt);
+    this.speed = THREE.MathUtils.damp(this.speed, boosting ? this.boostSpeed : this.cruiseSpeed, 1.4, dt);
     this.world.group.position.z += this.speed * dt * 0.12;
     if (this.world.group.position.z > 80) this.world.group.position.z = 0;
     if (k.Space) this.combat.fire(dt);
