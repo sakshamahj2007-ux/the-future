@@ -238,6 +238,7 @@ export class Combat {
 
   spawnCampaignReinforcements(leaderIds = []) {
     for (const leaderId of leaderIds) {
+      if (this.targets.some(target => target.leaderId === leaderId && target.hp > 0)) continue;
       if (leaderId === 'silas-veyr') this.spawnNamedAce(true);
       else this.spawnLeaderCraft(leaderId);
     }
