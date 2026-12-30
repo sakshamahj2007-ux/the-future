@@ -165,7 +165,7 @@ export class Combat {
   selectWingmanTarget(wingman) {
     const maxEngagementRange = 145;
     const leaderPriority = wingman.role === 'hunter' ? 28 : 18;
-    const playerPosition = this.game.jet.position;
+    const playerPosition = this.game?.jet?.position || wingman.group.position;
     const candidates = this.targets
       .filter(target =>
         target.hp > 0 &&
