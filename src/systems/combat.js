@@ -23,6 +23,7 @@ export class Combat {
     this.wingmen = [];
     this.wingmanShots = [];
     this.wingmenSpawned = false;
+    this.wingmanAssists = 0;
   }
 
   deployFlares() {
@@ -106,7 +107,7 @@ export class Combat {
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0;
   }
 
   spawnWingmen() {
@@ -126,7 +127,7 @@ export class Combat {
         engine.rotation.x=Math.PI/2; engine.position.set(side*.72,.02,.85); group.add(engine);
       }
       this.game.scene.add(group);
-      this.wingmen.push({group,...pilot,fire:1.2+Math.random(),phase:Math.random()*6});
+      this.wingmen.push({group,...pilot,fire:1.2+Math.random(),phase:Math.random()*6,shotsFired:0,kills:0,active:true});
     }
     this.wingmenSpawned = true;
     const warning=document.querySelector('#warning');
@@ -263,7 +264,7 @@ export class Combat {
       if(target&&wingman.fire<=0){
         wingman.fire=2.1+Math.random()*.7;
         const shot=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),new THREE.MeshBasicMaterial({color:wingman.color}));
-        shot.position.copy(wingman.group.position); shot.userData.target=target; shot.userData.velocity=target.group.position.clone().sub(shot.position).normalize().multiplyScalar(150);
+        shot.position.copy(wingman.group.position); shot.userData.target=target; shot.userData.owner=wingman; shot.userData.velocity=target.group.position.clone().sub(shot.position).normalize().multiplyScalar(150); wingman.shotsFired++;
         this.game.scene.add(shot); this.wingmanShots.push(shot);
       }
     }
@@ -274,18 +275,21 @@ export class Combat {
         if(target&&target.hp>0&&this.targets.includes(target)&&shot.position.distanceTo(target.group.position)<2.4){
           target.hp-=1;
           target.group.children[0].material.emissiveIntensity=2.1;
+          this.wingmanAssists++;
           if(target.hp<=0){
             this.createExplosion(target.group.position.clone(),0x9b8cff,.7);
             this.game.scene.remove(target.group);
-            this.addScore(50); this.totalKills++; this.game.campaign.onDroneDestroyed();
+            shot.userData.owner.kills++; this.addScore(50); this.totalKills++; this.game.campaign.onDroneDestroyed();
           }
         }
         this.game.scene.remove(shot); shot.userData.dead=true;
-      } else if(shot.position.distanceTo(this.game.jet.position)>260){
+      } else if(shot.userData.life>2.2 || shot.position.distanceTo(this.game.jet.position)>260){
         this.game.scene.remove(shot); shot.userData.dead=true;
       }
     }
     this.wingmanShots=this.wingmanShots.filter(shot=>!shot.userData.dead);
+    const squadStatus=document.querySelector('#squad-status');
+    if(squadStatus) squadStatus.textContent=this.wingmen.length ? 'SQUADRON // '+this.wingmen.map(w=>w.callsign+' '+w.kills+' KILLS').join(' · ') : 'SQUADRON // NO WINGMEN';
     this.spawn += dt;
     if (this.game.campaign.index === 0 && this.spawn > 3.5 && this.targets.length < 7) {
       this.spawn = 0;
