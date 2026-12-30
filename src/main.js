@@ -113,7 +113,7 @@ document.querySelectorAll('[data-hq-room]').forEach(button => button.addEventLis
   game.enterHeadquartersRoom(button.dataset.hqRoom);
 }));
 document.querySelector('#hq-exterior').addEventListener('click', () => {
-  game.headquarters.showExterior();
+  game.viewHeadquartersExterior();
   document.querySelector('#hq-deck-detail').textContent = 'EXTERIOR // AEGIS-PRIME flight deck overview.';
   document.querySelectorAll('[data-hq-room]').forEach(item => item.classList.toggle('selected', item.dataset.hqRoom === 'bridge'));
 });
