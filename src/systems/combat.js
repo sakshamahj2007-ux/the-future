@@ -17,7 +17,7 @@ export class Combat {
     this.effects = [];
     this.totalKills = 0;
     this.missiles = [];
-    this.missileAmmo = 6;
+    this.missileAmmo = this.game.missileCapacity || 6;
     this.lockedTarget = null;
     this.flareCooldown = 0;
   }
@@ -100,7 +100,7 @@ export class Combat {
     this.score = 0;
     this.totalKills = 0;
     for (const missile of this.missiles) this.game.scene.remove(missile.mesh);
-    this.missiles = []; this.missileAmmo = 6; this.lockedTarget = null;
+    this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
   }
 
   addScore(points) {
@@ -198,7 +198,7 @@ export class Combat {
   update(dt) {
     this.flareCooldown = Math.max(0, this.flareCooldown - dt);
     const missileStatus = document.querySelector('#missile-status');
-    if (missileStatus) missileStatus.textContent = 'MISSILES '+this.missileAmmo+'/6 · FLARES '+(this.flareCooldown > 0 ? this.flareCooldown.toFixed(1)+'s' : 'READY');
+    if (missileStatus) missileStatus.textContent = 'MISSILES '+this.missileAmmo+'/'+(this.game.missileCapacity||6)+' · FLARES '+(this.flareCooldown > 0 ? this.flareCooldown.toFixed(1)+'s' : 'READY');
     for (const effect of this.effects) {
       effect.age += dt;
       if (effect.flare) {
