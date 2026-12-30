@@ -1,0 +1,32 @@
+import * as THREE from 'three';
+import { createJet } from '../systems/aircraft.js';
+import { buildCanyon } from '../systems/environment.js';
+import { Weather } from '../systems/weather.js';
+import { Combat } from '../systems/combat.js';
+export class Game{
+ constructor(canvas){
+  this.canvas=canvas;this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x8eafb8);this.scene.fog=new THREE.FogExp2(0x8eafb8,.009);
+  this.camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1600);this.camera.position.set(0,5,15);
+  this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setSize(innerWidth,innerHeight);this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;
+  this.clock=new THREE.Clock();this.keys={};this.running=false;this.paused=false;this.health=100;this.speed=0;this.boost=100;this.cameraMode=0;
+  this.scene.add(new THREE.HemisphereLight(0xb9e5f1,0x18242b,2.0));const sun=new THREE.DirectionalLight(0xffe4c2,3.1);sun.position.set(-80,130,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);this.scene.add(sun);
+  this.jet=createJet();this.scene.add(this.jet);this.world=buildCanyon(this.scene);this.weather=new Weather(this);this.combat=new Combat(this);this.bind();this.resize();addEventListener('resize',()=>this.resize());this.animate();
+ }
+ bind(){addEventListener('keydown',e=>{this.keys[e.code]=true;if(e.code==='Escape'&&this.running){this.paused=!this.paused;dispatchEvent(new Event(this.paused?'game-pause':'game-resume'));}});addEventListener('keyup',e=>this.keys[e.code]=false);}
+ resize(){this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);}
+ start(){this.running=true;this.paused=false;this.clock.getDelta();}
+ resume(){this.paused=false;}
+ update(dt){
+  if(!this.running||this.paused)return;
+  const k=this.keys,boosting=(k.ShiftLeft||k.ShiftRight)&&this.boost>0;this.boost=THREE.MathUtils.clamp(this.boost+(boosting?-35:17)*dt,0,100);
+  const targetX=((k.KeyD||k.ArrowRight)?1:0)-((k.KeyA||k.ArrowLeft)?1:0),targetY=((k.KeyW||k.ArrowUp)?1:0)-((k.KeyS||k.ArrowDown)?1:0);
+  this.jet.position.x=THREE.MathUtils.damp(this.jet.position.x,targetX*7,2.7,dt);this.jet.position.y=THREE.MathUtils.damp(this.jet.position.y,2+targetY*3,2.7,dt);this.jet.rotation.z=THREE.MathUtils.damp(this.jet.rotation.z,-targetX*.48,4,dt);this.jet.rotation.x=THREE.MathUtils.damp(this.jet.rotation.x,targetY*.16,3,dt);
+  this.speed=THREE.MathUtils.damp(this.speed,boosting?230:145,1.4,dt);this.world.group.position.z+=this.speed*dt*.12;if(this.world.group.position.z>80)this.world.group.position.z=0;
+  if(k.Space)this.combat.fire(dt);this.combat.update(dt);
+  const desired=new THREE.Vector3(this.jet.position.x*.32, this.jet.position.y+5, this.jet.position.z+15);if(k.KeyC&&!this._c){this.cameraMode=(this.cameraMode+1)%2;this._c=true;}if(!k.KeyC)this._c=false;
+  if(this.cameraMode===1)desired.set(this.jet.position.x*.15,this.jet.position.y+1.3,this.jet.position.z+2.4);
+  this.camera.position.lerp(desired,1-Math.exp(-3*dt));this.camera.lookAt(this.jet.position.x*.25,this.jet.position.y, -24);
+  this.weather.update(dt);document.querySelector('#speed').textContent='SPEED '+String(Math.round(this.speed)).padStart(3,'0');document.querySelector('#altitude').textContent=String(Math.round(1200+this.jet.position.y*35));document.querySelector('#boost').textContent=boosting?'AFTERBURNER ACTIVE':'AFTERBURNER '+Math.round(this.boost)+'%';
+ }
+ animate(){requestAnimationFrame(()=>this.animate());const dt=Math.min(this.clock.getDelta(),.04);this.update(dt);this.renderer.render(this.scene,this.camera);}
+}
