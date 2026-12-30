@@ -96,7 +96,7 @@ test('wingman evasive break moves away from a nearby projectile', () => {
   const combat = Object.create(Combat.prototype);
   const wingman = { group: { position: { x: -5 } }, side: -1, evasionStrength: 1.35 };
   const incoming = { position: { x: -3 } };
-  assert.equal(combat.calculateWingmanEvasion(wingman, incoming), -5.67);
+  assert.ok(Math.abs(combat.calculateWingmanEvasion(wingman, incoming) - -5.67) < 1e-9);
   const mirrored = { group: { position: { x: 5 } }, side: 1, evasionStrength: 0.9 };
-  assert.equal(combat.calculateWingmanEvasion(mirrored, { position: { x: 3 } }), 3.78);
+  assert.ok(Math.abs(combat.calculateWingmanEvasion(mirrored, { position: { x: 3 } }) - 3.78) < 1e-9);
 });
