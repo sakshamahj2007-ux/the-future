@@ -127,3 +127,11 @@
 .mission-briefing-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
 .mission-briefing-actions button{min-width:180px;padding:13px;font-size:10px;letter-spacing:1px}
 @media(max-width:620px){.mission-briefing{padding:76px 12px 18px}.mission-briefing-grid{grid-template-columns:1fr}.mission-briefing-grid article{min-height:0}.mission-briefing-actions{flex-direction:column-reverse}.mission-briefing-actions button{width:100%}}
+
+/* In-flight Mission 1 pilot tutorial */
+#mission-tutorial-status{backdrop-filter:blur(8px);box-shadow:0 8px 28px #0005}
+#mission-tutorial-status>b{display:block;color:#8ff4e9;font:800 11px 'Barlow Condensed';letter-spacing:1.25px}
+#mission-tutorial-status>p{margin:5px 0 7px;color:#c1d8dd;font-size:10px;line-height:1.45}
+.mission-tutorial-tasks{display:grid;gap:3px;color:#a9c3ca;font-size:9px}
+.mission-tutorial-tasks>div:first-child{color:#e2f8f5}
+@media(max-width:600px){#mission-tutorial-status{top:60px!important;left:8px!important;width:min(290px,72vw)!important;padding:8px!important}.mission-tutorial-tasks{font-size:8px}}
