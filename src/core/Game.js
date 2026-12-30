@@ -10,6 +10,7 @@ import { RelationshipSystem } from '../systems/relationships.js';
 import { loadProgression, saveProgression } from '../systems/progression.js';
 import { buildHeadquarters } from '../systems/headquarters.js';
 import { PilotAbilityController } from '../systems/pilot_abilities.js';
+import { PilotTrial } from '../systems/pilot_trial.js';
 
 export class Game {
   constructor(canvas) {
@@ -44,6 +45,11 @@ export class Game {
     }
     this.pilotProfile = null;
     this.pilotAbility = new PilotAbilityController(this);
+    this.pilotTrial = new PilotTrial();
+    const trialHud = document.createElement('div');
+    trialHud.id = 'pilot-trial-status';
+    Object.assign(trialHud.style, { position:'absolute', left:'18px', bottom:'18px', zIndex:'8', width:'min(320px,42vw)', padding:'9px 11px', color:'#cce4e8', background:'rgba(4,17,27,.84)', border:'1px solid rgba(107,229,219,.32)', font:'600 10px/1.55 Rajdhani, sans-serif', letterSpacing:'.35px', pointerEvents:'none' });
+    (document.querySelector('#hud') || document.body).append(trialHud);
     const abilityHud = document.createElement('div');
     abilityHud.id = 'pilot-ability-status';
     abilityHud.textContent = 'PILOT SYSTEM // UNASSIGNED';
@@ -231,6 +237,7 @@ export class Game {
     if (!profile) return false;
     this.pilotProfile = profile;
     this.pilotAbility?.assign(profile);
+    this.pilotTrial?.assign(profile);
     this.applyUpgrades();
     this.health = this.maxHealth;
     if (this.combat) {
@@ -292,6 +299,7 @@ export class Game {
     if (health) health.style.width = '100%';
     if (label) label.textContent = '100%';
     this.pilotAbility?.reset();
+    this.pilotTrial?.reset();
     this.campaign.start();
     this.clock.getDelta();
   }
@@ -328,6 +336,7 @@ export class Game {
   damage(amount) {
     if (!this.running || this.paused || this.health <= 0) return;
     const incomingMultiplier = this.pilotAbility?.modifiers.damageTaken ?? 1;
+    this.pilotTrial?.record('damage', amount * incomingMultiplier);
     this.health = Math.max(0, this.health - amount * incomingMultiplier);
     this.hitShake = Math.min(1, this.hitShake + .48);
     const bar = document.querySelector('#health');
@@ -349,8 +358,10 @@ export class Game {
     const boosting = (k.ShiftLeft || k.ShiftRight) && this.boost > 0;
     this.pilotAbility?.update(dt);
     const ability = this.pilotAbility?.modifiers || {};
-    this.boost = THREE.MathUtils.clamp(this.boost + (boosting ? -this.aircraft.boostDrain * (ability.boostDrain || 1) : this.aircraft.boostRecharge) * dt, 0, 100);
+    if (boosting) this.pilotTrial?.record('boost', dt);
     const targetX = ((k.KeyD || k.ArrowRight) ? 1 : 0) - ((k.KeyA || k.ArrowLeft) ? 1 : 0);
+    if (Math.abs(targetX) > .5) this.pilotTrial?.record('maneuver', dt);
+    this.boost = THREE.MathUtils.clamp(this.boost + (boosting ? -this.aircraft.boostDrain * (ability.boostDrain || 1) : this.aircraft.boostRecharge) * dt, 0, 100);
     const targetY = ((k.KeyW || k.ArrowUp) ? 1 : 0) - ((k.KeyS || k.ArrowDown) ? 1 : 0);
     this.jet.position.x = THREE.MathUtils.damp(this.jet.position.x, targetX * 7, 2.7, dt);
     this.jet.position.y = THREE.MathUtils.damp(this.jet.position.y, 2 + targetY * 3, 2.7, dt);
