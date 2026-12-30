@@ -36,3 +36,17 @@ test('unassigned tutorial ignores actions safely', () => {
   assert.equal(tutorial.getResult().complete, false);
   assert.equal(tutorial.getResult().tasks.length, 5);
 });
+
+test('tutorial emits each milestone once and announces full qualification', () => {
+  const tutorial = new MissionTutorial();
+  tutorial.assign({ id:'lyra-senn', callsign:'LYRA' });
+  const completed = [];
+  tutorial.onTaskComplete = action => completed.push(action);
+  tutorial.record('maneuver', 2);
+  tutorial.record('maneuver', 2);
+  tutorial.record('boost', 2);
+  tutorial.record('ability');
+  tutorial.record('weapon');
+  tutorial.record('lock');
+  assert.deepEqual(completed, ['maneuver','boost','ability','weapon','lock','tutorial-complete']);
+});
