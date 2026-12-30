@@ -206,3 +206,26 @@ test('Mission 1 advances when both aces escape after the six-takedown threshold'
   assert.equal(campaign.consequences.missionOutcomes['01'], 'HOSTILE_LEADER_ESCAPED');
   assert.deepEqual(awards, [['drones', 150]]);
 });
+
+test('Mission 1 opening sequence addresses the selected pilot and assigns a distinct wingmate', () => {
+  const pilotIds = ['riven-cross','nyra-voss','kade-mercer','talia-wren','cassian-holt','lyra-senn'];
+  const sequences = pilotIds.map(id => {
+    const pilot = { id, name:id.toUpperCase(), callsign:id.split('-')[0].toUpperCase() };
+    const game = {
+      scene:{remove(){}}, clock:{elapsedTime:0}, pilotProfile:pilot,
+      combat:{targets:[],totalKills:0,score:0}, dialogue:{show(){}}
+    };
+    const campaign = new Campaign(game);
+    return campaign.getOpeningSequence();
+  });
+  for (const sequence of sequences) {
+    assert.equal(sequence.length, 3);
+    assert.match(sequence[0].speaker, /COMMANDER DARIUS KANE/);
+    assert.match(sequence[1].speaker, /\/\//);
+    assert.ok(sequence[1].line.length > 20);
+    assert.match(sequence[2].speaker, /NOVA|RAZOR/);
+    assert.ok(sequence[2].line.length > 20);
+  }
+  assert.equal(new Set(sequences.map(sequence => sequence[2].speaker)).size, 2,
+    'wingmate assignment should use both named squadron partners');
+});
