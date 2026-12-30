@@ -172,12 +172,27 @@ export function buildHeadquarters(scene) {
   addCrew('operations','Lyra Senn','ELECTRONIC WARFARE','intelligence',-12,8,2.2);
   addCrew('operations','Elara Quinn','STRATEGIC INTELLIGENCE','intelligence',12,7,1.7);
 
+  const consoles=[];
+  function addConsole(roomId,label,kind,x,z){
+    const room=rooms[roomId], station=new THREE.Group();
+    const base=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.5,1.5),wallMat);base.position.y=.8;station.add(base);
+    const screen=new THREE.Mesh(new THREE.BoxGeometry(2.1,1.25,.12),screenMat);screen.position.set(0,2,-.48);screen.rotation.x=-.22;station.add(screen);
+    const foot=new THREE.Mesh(new THREE.BoxGeometry(3,.18,2),goldMat);foot.position.y=.08;station.add(foot);
+    station.position.set(x,0,z);station.userData={label,kind};room.add(station);consoles.push(station);
+  }
+  addConsole('bridge','STRATEGIC COMMAND TABLE','command',0,9);
+  addConsole('hangar','FLEET SERVICE TERMINAL','hangar',0,11);
+  addConsole('engineering','REACTOR DIAGNOSTICS','engineering',0,-10);
+  addConsole('operations','FRONTIER INTELLIGENCE ARCHIVE','intel',0,10);
+  addConsole('quarters','PERSONAL CREW TERMINAL','quarters',0,-10);
+
   return {
     group:root,
     interiors,
     showRoom(id){ root.visible=false; Object.values(rooms).forEach(room=>room.visible=false); if(rooms[id]) rooms[id].visible=true; },
     showExterior(){ Object.values(rooms).forEach(room=>room.visible=false); root.visible=true; },
     findNearbyCrew(position, maxDistance=4){ let nearest=null, distance=maxDistance; for(const person of crew){ if(!person.parent?.visible) continue; const d=person.position.distanceTo(position); if(d<distance){nearest=person;distance=d;} } return nearest; },
+    findNearbyConsole(position, maxDistance=4.5){ let nearest=null, distance=maxDistance; for(const station of consoles){ if(!station.parent?.visible) continue; const d=station.position.distanceTo(position); if(d<distance){nearest=station;distance=d;} } return nearest; },
     update(dt){ root.rotation.y += dt*.025; root.position.y = Math.sin(performance.now()*.00035)*.65; for(const person of crew){ const p=person.userData; if(!p.patrol) continue; person.position.x=p.originX+Math.sin(performance.now()*.00035+p.phase)*p.patrol; person.rotation.y=Math.cos(performance.now()*.00035+p.phase)>.0?0:Math.PI; } }
   };
 }
