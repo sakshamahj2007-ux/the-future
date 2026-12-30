@@ -14,6 +14,7 @@ export class Campaign {
     this.progress = 0;
     this.complete = false;
     this.startedAt = 0;
+    this.extraction = null;
   }
 
   start() {
@@ -44,7 +45,19 @@ export class Campaign {
     if (this.complete || this.index !== 1) return;
     this.index = 2;
     this.progress = 0;
-    this.render('MISSION 03 // REACH EXTRACTION');
+    this.render('MISSION 03 // REACH THE EXTRACTION GATE');
+    this.extraction = { z: -185, x: 0 };
+  }
+
+  update(dt) {
+    if (this.complete || this.index !== 2 || !this.extraction) return;
+    this.extraction.z += 24 * dt;
+    if (this.extraction.z > -8) {
+      this.completeCampaign();
+      return;
+    }
+    const objective = document.querySelector('#objective');
+    if (objective) objective.textContent = 'MISSION 03 // EXTRACTION IN ' + Math.max(0, Math.ceil((-8 - this.extraction.z) / 24)) + ' SEC';
   }
 
   completeCampaign() {
