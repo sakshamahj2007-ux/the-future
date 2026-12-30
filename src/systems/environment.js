@@ -48,6 +48,7 @@ function buildWall(side, random, materials) {
   const rows = 9;
   const positions = [];
   const colors = [];
+  const uvs = [];
   const indices = [];
   const near = [];
   const far = [];
@@ -61,7 +62,8 @@ function buildWall(side, random, materials) {
       const rough = (Math.sin(j * .71 + i * 2.4) + Math.sin(j * .21 - i * 1.7)) * 1.35;
       const x = base + side * (t * (8 + rough) + Math.sin(t * 7 + j * .3) * 1.7);
       const y = -10 + t * crest + Math.sin(j * .31 + t * 8) * (1.2 + t * 2.5);
-      positions.push(x, y, z);\n      uvs.push(j / 15, t * 3.2);
+      positions.push(x, y, z);
+      uvs.push(j / 15, t * 3.2);
       const shade = THREE.MathUtils.clamp(.68 + t * .25 + Math.sin(j * .23 + i) * .09, .38, 1);
       colors.push(shade * (side < 0 ? .82 : 1), shade * (side < 0 ? .91 : .83), shade * (side < 0 ? .88 : .72));
       if (j < segments && i < rows) {
@@ -73,7 +75,8 @@ function buildWall(side, random, materials) {
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));\n  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const wall = new THREE.Mesh(geometry, materials.wall);
@@ -144,17 +147,23 @@ export function buildCanyon(scene) {
   waterMaterial.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <common>',
-      '#include <common>\nvarying vec3 vRiverWorld;'
+      '#include <common>
+varying vec3 vRiverWorld;'
     ).replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;\ntransformed.z += sin(position.x * 0.34 + position.y * 0.2) * 0.10 + sin(position.y * 0.16) * 0.07;'
+      '#include <begin_vertex>
+vRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+transformed.z += sin(position.x * 0.34 + position.y * 0.2) * 0.10 + sin(position.y * 0.16) * 0.07;'
     );
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <common>',
-      '#include <common>\nvarying vec3 vRiverWorld;'
+      '#include <common>
+varying vec3 vRiverWorld;'
     ).replace(
       '#include <color_fragment>',
-      '#include <color_fragment>\nfloat riverRipple = sin(vRiverWorld.x * 0.48 + vRiverWorld.z * 0.17) * sin(vRiverWorld.z * 0.31);\ndiffuseColor.rgb *= 0.94 + riverRipple * 0.045;'
+      '#include <color_fragment>
+float riverRipple = sin(vRiverWorld.x * 0.48 + vRiverWorld.z * 0.17) * sin(vRiverWorld.z * 0.31);
+diffuseColor.rgb *= 0.94 + riverRipple * 0.045;'
     );
   };
   waterMaterial.customProgramCacheKey = () => 'aegis-river-ripple-v2';
