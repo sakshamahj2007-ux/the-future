@@ -186,6 +186,14 @@ export class Combat {
     return candidates[0]?.target || null;
   }
 
+  calculateWingmanAttackOffset(wingman, target, playerPosition) {
+    if (!target) return new THREE.Vector3();
+    const formationX = playerPosition.x + wingman.side * wingman.offset;
+    const lateral = THREE.MathUtils.clamp((target.group.position.x - formationX) * .28, -5.5, 5.5);
+    const forward = THREE.MathUtils.clamp((playerPosition.z + 5.5 - target.group.position.z) * .12, 0, 4.5);
+    return new THREE.Vector3(lateral, 0, -forward);
+  }
+
   spawnWingmen() {
     const roster = [
       {name:'Nyra Voss',callsign:'NOVA',role:'guardian',color:0xb58cff,side:-1,offset:6.5,fireInterval:2.45,evasionStrength:1.35},
@@ -692,15 +700,19 @@ export class Combat {
       }
       if (wingman.evasionTimer <= 0) wingman.evasionX = THREE.MathUtils.damp(wingman.evasionX, 0, 2.8, dt);
       const formationX = p.x + wingman.side * (wingman.offset + Math.sin(t * .8) * 1.2);
+      const target = this.selectWingmanTarget(wingman);
+      const attackOffset = this.calculateWingmanAttackOffset(wingman, target, p);
+      wingman.attackX = THREE.MathUtils.damp(wingman.attackX || 0, attackOffset.x, target ? 3.2 : 2.1, dt);
+      wingman.attackZ = THREE.MathUtils.damp(wingman.attackZ || 0, attackOffset.z, target ? 2.8 : 1.8, dt);
       const desired = new THREE.Vector3(
-        THREE.MathUtils.clamp(formationX + wingman.evasionX, p.x - 22, p.x + 22),
+        THREE.MathUtils.clamp(formationX + wingman.attackX + wingman.evasionX, p.x - 22, p.x + 22),
         p.y + Math.sin(t * 1.4) * .55,
-        p.z + 5.5 + Math.cos(t) * .6
+        p.z + 5.5 + Math.cos(t) * .6 + wingman.attackZ
       );
-      wingman.group.position.lerp(desired,Math.min(1,dt*3.6));
-      wingman.group.rotation.z=THREE.MathUtils.damp(wingman.group.rotation.z,-wingman.side*.08,3,dt);
+      wingman.group.position.lerp(desired,Math.min(1,dt*(target ? 4.2 : 3.6)));
+      const attackBank = target ? THREE.MathUtils.clamp(-wingman.attackX * .025, -.22, .22) : -wingman.side*.08;
+      wingman.group.rotation.z=THREE.MathUtils.damp(wingman.group.rotation.z,attackBank,3.5,dt);
       wingman.fire-=dt;
-      const target=this.selectWingmanTarget(wingman);
       if(wingman.active && target && wingman.fire<=0){
         wingman.fire=(wingman.fireInterval || 2.1)+Math.random()*.45;
         const shot=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),new THREE.MeshBasicMaterial({color:wingman.color}));
