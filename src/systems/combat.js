@@ -61,7 +61,7 @@ export class Combat {
 
   update(dt) {
     this.spawn += dt;
-    if (this.spawn > 3.5 && this.targets.length < 7) {
+    if (this.game.campaign.index === 0 && this.spawn > 3.5 && this.targets.length < 7) {
       this.spawn = 0;
       this.spawnDrone();
     }
@@ -150,8 +150,10 @@ export class Combat {
     }
     this.enemyShots = this.enemyShots.filter(s => !s.userData.dead);
 
-    this.bossTimer += dt;
-    if (this.bossTimer > 48 && !this.boss) this.spawnBoss();
+    if (this.game.campaign.index === 1 && !this.boss) {
+      this.bossTimer += dt;
+      if (this.bossTimer > 4) this.spawnBoss();
+    }
     if (this.boss) {
       this.boss.position.z += 18 * dt;
       this.boss.position.x = Math.sin(this.bossTimer * 0.7) * 5;
@@ -160,7 +162,7 @@ export class Combat {
         this.game.scene.remove(this.boss);
         this.boss = null;
         this.bossTimer = 0;
-        document.querySelector('#objective').textContent = 'CARRIER BREACHED THE DEFENCE LINE';
+        document.querySelector('#objective').textContent = 'CARRIER BREACHED THE DEFENCE LINE // RE-ENGAGE';
       }
     }
   }
