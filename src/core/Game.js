@@ -109,7 +109,11 @@ export class Game {
     this.jet.position.set(0, 2, 0);
     this.jet.rotation.set(0, 0, 0);
     this.world.group.position.z = 0;
+    this.camera.position.set(0, 5, 15);
+    this.cameraMode = 0;
+    this.keys = {};
     this.combat.reset();
+    this.frontier.reset();
     this.campaign.reset();
     const bar = document.querySelector('#health');
     const label = document.querySelector('#health-text');
