@@ -122,6 +122,8 @@ export class Combat {
     }
 
     for (const target of this.targets) {
+      if (target.hp <= 0) continue;
+      target.group.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 9));
       target.group.position.z += 13 * dt;
       target.group.position.x += Math.sin(this.game.clock.elapsedTime * 1.4 + target.phase) * dt * 2.2;
       target.group.rotation.y += dt * 1.7;
@@ -141,8 +143,10 @@ export class Combat {
         this.game.scene.add(shot);
         this.enemyShots.push(shot);
       }
-      if (target.group.position.distanceTo(this.game.jet.position) < 2.5) {
+      if (target.hp > 0 && target.group.position.distanceTo(this.game.jet.position) < 2.5) {
         target.hp = 0;
+        this.createExplosion(target.group.position.clone(), 0xff8a62, .7);
+        this.game.scene.remove(target.group);
         this.game.damage(12);
       }
     }
@@ -157,6 +161,8 @@ export class Combat {
       for (const target of this.targets) {
         if (target.hp > 0 && shot.position.distanceTo(target.group.position) < 2.3) {
           target.hp -= 1 + this.game.weaponLevel;
+          target.group.children[0].material.emissiveIntensity = 2.6;
+          target.group.scale.setScalar(.94);
           shot.userData.dead = true;
           this.game.scene.remove(shot);
           if (target.hp <= 0) {
