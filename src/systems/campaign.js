@@ -8,10 +8,13 @@ export class Campaign {
       { id: '02', title: 'IRON WRAITH', brief: 'Destroy all five exposed cores on the capital airship.', target: 1 },
       { id: '03', title: 'LAST LIGHT', brief: 'Escort the civilian evacuation transport to the extraction gate.', target: 1 }
     ];
+    this.introTimers = [];
     this.reset();
   }
 
   reset() {
+    for (const timer of this.introTimers || []) clearTimeout(timer);
+    this.introTimers = [];
     if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
     this.clearRescueConvoy();
     this.index = 0;
@@ -64,19 +67,49 @@ export class Campaign {
     this.ended = false;
     this.kills = 0;
     this.renderMissionOneStatus();
-    this.game.dialogue?.show('COMMANDER DARIUS KANE', 'Six hostiles. Two enemy aces. Bring the squadron home. That is the mission—not the body count.');
+    this.playOpeningSequence();
+  }
+
+  getOpeningSequence() {
     const pilot = this.game.pilotProfile;
-    if (pilot) {
-      const briefings = {
-        'riven-cross':'Read the whole fight, ROOK. You have the tools to adapt—prove you can use all of them.',
-        'nyra-voss':'Stay ahead of their guns, ROOK. I want to see you turn speed into survival, not just a fast exit.',
-        'kade-mercer':'Make every burst count. Those aces will punish a careless firing window.',
-        'talia-wren':'Build the picture before you strike. Lock, assess, then commit. Do not let them see you coming.',
-        'cassian-holt':'Hold your line when the formation breaks. Your job is to keep the squadron alive and hit back.',
-        'lyra-senn':'Their targeting network is the weak point. Blackout first, then dismantle their formation.'
-      };
-      this.game.dialogue?.show(pilot.name.toUpperCase() + ' // ' + pilot.callsign, briefings[pilot.id] || 'Flight systems checked. I am ready for the intercept.', 5600);
-    }
+    if (!pilot) return [
+      { speaker:'COMMANDER DARIUS KANE', line:'Six hostiles. Two enemy aces. Bring the squadron home. That is the mission—not the body count.' }
+    ];
+    const briefings = {
+      'riven-cross':'Read the whole fight, ROOK. You have the tools to adapt—prove you can use all of them.',
+      'nyra-voss':'Stay ahead of their guns, ROOK. Turn speed into survival, not just a fast exit.',
+      'kade-mercer':'Make every burst count. Those aces will punish a careless firing window.',
+      'talia-wren':'Build the picture before you strike. Lock, assess, then commit.',
+      'cassian-holt':'Hold your line when the formation breaks. Keep the squadron alive and hit back.',
+      'lyra-senn':'Their targeting network is the weak point. Blackout first, then dismantle their formation.'
+    };
+    const wingmate = {
+      'riven-cross': ['NYRA VOSS // NOVA','I will cover your blind side. Call the threat and I will pull it off you.'],
+      'nyra-voss': ['KADE MERCER // RAZOR','I will take the high lane. You keep them busy; I will make the opening count.'],
+      'kade-mercer': ['NYRA VOSS // NOVA','Do not chase the kill so hard you lose the formation. I have your six.'],
+      'talia-wren': ['KADE MERCER // RAZOR','Feed me a clean target and I will make sure it does not get away.'],
+      'cassian-holt': ['NYRA VOSS // NOVA','I will stay close. If their line breaks, we hold ours together.'],
+      'lyra-senn': ['KADE MERCER // RAZOR','I will watch their flank. Disrupt their lock and I will punish the gap.']
+    };
+    const partner = wingmate[pilot.id] || ['NOVA // WINGMAN','Squadron checks green. We are with you.'];
+    return [
+      { speaker:'COMMANDER DARIUS KANE', line:'AEGIS flight, this is the canyon approach. Six hostile contacts, two enemy aces. Bring the squadron home.' },
+      { speaker:pilot.name.toUpperCase()+' // '+pilot.callsign, line:briefings[pilot.id] || 'Flight systems checked. I am ready for the intercept.' },
+      { speaker:partner[0], line:partner[1] }
+    ];
+  }
+
+  playOpeningSequence() {
+    const dialogue = this.game.dialogue;
+    if (!dialogue) return;
+    const sequence = this.getOpeningSequence();
+    sequence.forEach((transmission, index) => {
+      const timer = setTimeout(() => {
+        if (!this.ended && this.index === 0) dialogue.show(transmission.speaker, transmission.line, 5400);
+        if (index === sequence.length - 1) this.introTimers = [];
+      }, index * 5900);
+      this.introTimers.push(timer);
+    });
   }
 
   render(message) {
