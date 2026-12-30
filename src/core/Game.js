@@ -76,6 +76,8 @@ export class Game {
   bind() {
     addEventListener('keydown', e => {
       this.keys[e.code] = true;
+      if (e.code === 'KeyM' && this.running && !this.paused) this.combat.toggleLock();
+      if (e.code === 'KeyF' && this.running && !this.paused) this.combat.launchMissile();
       if (e.code === 'Escape' && this.running) {
         this.paused = !this.paused;
         dispatchEvent(new Event(this.paused ? 'game-pause' : 'game-resume'));
