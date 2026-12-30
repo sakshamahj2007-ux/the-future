@@ -44,6 +44,11 @@ export function createJet(aircraftId = 'vanguard') {
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(aircraftId === 'bulwark' ? 2.0 : 1.5, .035, .12), edge);
     stripe.position.set(side * (aircraftId === 'phantom' ? 2.1 : 1.65), .035, .1); stripe.rotation.y = side * -.2; g.add(stripe);
 
+    const wingRail = new THREE.Mesh(new THREE.BoxGeometry(.055, .075, aircraftId === 'bulwark' ? 2.35 : 2.0), edge);
+    wingRail.position.set(side * (aircraftId === 'bulwark' ? 2.45 : aircraftId === 'phantom' ? 2.75 : 2.1), .045, -.05);
+    wingRail.rotation.y = side * -.12; g.add(wingRail);
+    const hardpoint = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 1.15, 10), armour);
+    hardpoint.rotation.x = Math.PI / 2; hardpoint.position.set(side * (aircraftId === 'bulwark' ? 2.65 : 2.05), -.13, .25); g.add(hardpoint);
     const fin = new THREE.Mesh(new THREE.BoxGeometry(.13, aircraftId === 'bulwark' ? 1.1 : .78, aircraftId === 'phantom' ? 1.5 : 1.15), armour);
     fin.position.set(side * .5, .48, 1.35); fin.rotation.z = side * .12; g.add(fin);
     const engine = new THREE.Mesh(new THREE.CylinderGeometry(.24, .34, .75, 14), edge);
@@ -76,6 +81,15 @@ export function createJet(aircraftId = 'vanguard') {
 
   const canopy = new THREE.Mesh(new THREE.SphereGeometry(.55, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass);
   canopy.scale.set(1, 1.1, 2); canopy.position.set(0, .48, -1.7); g.add(canopy);
+  // Small navigation lamps and an armoured canopy frame add readable scale.
+  for (const side of [-1, 1]) {
+    const nav = new THREE.Mesh(new THREE.SphereGeometry(.105, 10, 8), new THREE.MeshBasicMaterial({ color: side < 0 ? 0xff5b50 : 0x54f2c2 }));
+    nav.position.set(side * (aircraftId === 'bulwark' ? 3.25 : 2.9), .08, -.05); g.add(nav);
+    const lamp = new THREE.PointLight(side < 0 ? 0xff4c43 : 0x47eac4, 1.1, 5);
+    lamp.position.copy(nav.position); g.add(lamp);
+  }
+  const canopyFrame = new THREE.Mesh(new THREE.TorusGeometry(.48, .045, 8, 20, Math.PI), edge);
+  canopyFrame.rotation.x = Math.PI / 2; canopyFrame.scale.set(1, 1.7, 1); canopyFrame.position.set(0, .53, -1.75); g.add(canopyFrame);
   const glow = new THREE.PointLight(aircraft.color, 3.2, 10);
   glow.position.set(0, 0, 2.8); g.add(glow);
   g.userData.glow = glow;
