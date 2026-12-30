@@ -107,6 +107,7 @@ export class Combat {
           if (target.hp <= 0) {
             this.game.scene.remove(target.group);
             this.addScore(100);
+            this.game.campaign.onDroneDestroyed();
             document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
           }
           break;
@@ -212,6 +213,7 @@ export class Combat {
     this.boss = null;
     this.bossTimer = 0;
     this.addScore(2000);
+    this.game.campaign.onBossDestroyed();
     document.querySelector('#objective').textContent = 'CAPITAL AIRSHIP DESTROYED // +2000';
     document.querySelector('#warning').textContent = 'SECTOR THREAT REDUCED';
   }
