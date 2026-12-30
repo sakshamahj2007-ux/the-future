@@ -89,11 +89,12 @@ export class Game {
     this.health = Math.max(0, this.health - amount);
     const bar = document.querySelector('#health');
     const label = document.querySelector('#health-text');
+    const healthPercent = Math.round((this.health / this.aircraft.maxHealth) * 100);
     if (bar) {
-      bar.style.width = this.health + '%';
-      bar.style.background = this.health < 30 ? '#ff684e' : '#6be5db';
+      bar.style.width = healthPercent + '%';
+      bar.style.background = healthPercent < 30 ? '#ff684e' : '#6be5db';
     }
-    if (label) label.textContent = this.health + '%';
+    if (label) label.textContent = healthPercent + '%';
     if (this.health <= 0) {
       this.paused = true;
       document.querySelector('#warning').textContent = 'AIRFRAME LOST // SORTIE FAILED';
