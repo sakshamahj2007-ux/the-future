@@ -150,6 +150,21 @@ export class Combat {
     this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false; this.vesperEncounterStarted = false; this.torvanEncounterStarted = false; this.ciraEncounterStarted = false;
   }
 
+  selectWingmanTarget(wingman) {
+    const candidates = this.targets.filter(target =>
+      target.hp > 0 &&
+      !target.decoy &&
+      target.group.position.z < -12
+    );
+    candidates.sort((a, b) => {
+      const priority = target => target.leaderId || target.namedAce ? 28 : 0;
+      const scoreA = a.group.position.distanceTo(wingman.group.position) - priority(a);
+      const scoreB = b.group.position.distanceTo(wingman.group.position) - priority(b);
+      return scoreA - scoreB;
+    });
+    return candidates[0] || null;
+  }
+
   spawnWingmen() {
     const roster = [
       {name:'Nyra Voss',callsign:'NOVA',color:0xb58cff,side:-1,offset:7},
@@ -596,7 +611,7 @@ export class Combat {
       wingman.group.position.lerp(desired,Math.min(1,dt*2.8));
       wingman.group.rotation.z=THREE.MathUtils.damp(wingman.group.rotation.z,-wingman.side*.08,3,dt);
       wingman.fire-=dt;
-      const target=this.targets.filter(item=>item.hp>0&&item.group.position.z<-12).sort((a,b)=>a.group.position.distanceTo(wingman.group.position)-b.group.position.distanceTo(wingman.group.position))[0];
+      const target=this.selectWingmanTarget(wingman);
       if(target&&wingman.fire<=0){
         wingman.fire=2.1+Math.random()*.7;
         const shot=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),new THREE.MeshBasicMaterial({color:wingman.color}));
