@@ -48,7 +48,7 @@ export class Combat {
     if (this.lockDisruption > 0) { document.querySelector('#warning').textContent = 'VEIL EMPRESS // TARGETING SYSTEM JAMMED'; return; }
     if (this.lockedTarget) { this.lockedTarget = null; document.querySelector('#warning').textContent = 'TARGET LOCK RELEASED'; return; }
     const candidates = [];
-    for (const target of this.targets) if (target.hp > 0 && target.group.position.z < -8) candidates.push({kind:'drone',target,distance:target.group.position.distanceTo(this.game.jet.position)});
+    for (const target of this.targets) if (target.hp > 0 && target.group.position.z < -8) candidates.push({kind:'drone',target,distance:target.group.position.distanceTo(this.game.jet.position) + (target.decoy ? -5 : 0)});
     if (this.boss) for (const point of this.boss.userData.weakpoints) if (point.visible) candidates.push({kind:'core',target:point,distance:point.getWorldPosition(new THREE.Vector3()).distanceTo(this.game.jet.position)});
     candidates.sort((a,b)=>a.distance-b.distance);
     this.lockedTarget = candidates[0] || null;
@@ -410,6 +410,15 @@ export class Combat {
 
     for (const target of this.targets) {
       if (target.hp <= 0) continue;
+      if (target.decoy) {
+        target.decoyLife -= dt;
+        target.group.position.x += target.strafeDir * 2.2 * dt;
+        target.group.position.y += Math.sin(this.game.clock.elapsedTime * 5 + target.phase) * dt * 1.4;
+        target.group.rotation.y += dt * 1.8;
+        target.group.children.forEach(child => { if (child.material) child.material.opacity = .22 + Math.sin(this.game.clock.elapsedTime * 9) * .12; });
+        if (target.decoyLife <= 0) { target.hp = 0; this.game.scene.remove(target.group); }
+        continue;
+      }
       target.group.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 9));
       // Drones cycle between formation drift, lateral attack runs and evasive breaks.
       target.maneuverTimer -= dt;
@@ -444,6 +453,18 @@ export class Combat {
           target.jamCooldown = 7.5;
           target.jamPulse = 1.8;
           this.lockDisruption = 1.8;
+          // VEIL projects false contacts that can attract player missile locks.
+          for (const side of [-1, 1]) {
+            const ghost = new THREE.Group();
+            const ghostMat = new THREE.MeshBasicMaterial({ color: 0xa68bdf, transparent: true, opacity: .38, wireframe: true });
+            const shell = new THREE.Mesh(new THREE.OctahedronGeometry(1.5, 1), ghostMat);
+            shell.scale.set(1.8, .45, 2.7);
+            ghost.add(shell);
+            ghost.add(new THREE.Mesh(new THREE.BoxGeometry(5.2, .08, 1.1), ghostMat));
+            ghost.position.copy(target.group.position).add(new THREE.Vector3(side * 9, side * 2.5, -THREE.MathUtils.randFloat(3, 10)));
+            this.game.scene.add(ghost);
+            this.targets.push({ group: ghost, hp: 1, maxHp: 1, archetype: { id: 'VEIL-DECOY', speed: 13, fireRate: [99, 99], color: 0xa68bdf, style: 'decoy' }, decoy: true, fire: 999, phase: Math.random() * 6, maneuver: Math.random() * 6, maneuverTimer: 1.2, strafeDir: side, evasion: 0, attackRun: false, decoyLife: 3.8 });
+          }
           this.lockedTarget = null;
           const warning = document.querySelector('#warning');
           if (warning) warning.textContent = 'VEIL EMPRESS // ELECTRONIC ATTACK · TARGET LOCK LOST';
@@ -464,7 +485,7 @@ export class Combat {
         this.game.scene.add(shot);
         this.enemyShots.push(shot);
       }
-      if (target.hp > 0 && target.group.position.distanceTo(this.game.jet.position) < 2.5) {
+      if (!target.decoy && target.hp > 0 && target.group.position.distanceTo(this.game.jet.position) < 2.5) {
         target.hp = 0;
         this.createExplosion(target.group.position.clone(), 0xff8a62, .7);
         this.game.scene.remove(target.group);
@@ -490,14 +511,13 @@ export class Combat {
           if (target.hp <= 0) {
             this.createExplosion(target.group.position.clone(), 0xff8a62, .85);
             this.game.scene.remove(target.group);
-            this.addScore(target.namedAce ? 500 : 100);
-            this.totalKills++;
+            if (target.decoy) this.addScore(10); else { this.addScore(target.namedAce ? 500 : 100); this.totalKills++; }
             if (target.namedAce) {
               const warning=document.querySelector('#warning');
               if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : 'ACE DOWN // SILAS VEYR · REAPER';
             }
-            this.game.campaign.onDroneDestroyed();
-            if (this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
+            if (!target.decoy) this.game.campaign.onDroneDestroyed();
+            if (!target.decoy && this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
           }
           break;
         }
