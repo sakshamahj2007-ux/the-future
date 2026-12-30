@@ -110,3 +110,38 @@ test('an escaped Mission 1 leader survives and reinforces Mission 2 instead of e
   assert.deepEqual(campaign.consequences.escapedLeaders, []);
   assert.deepEqual(campaign.consequences.defeatedLeaders, ['silas-veyr']);
 });
+
+
+test('Mission 1 objective HUD reports live takedown and ace states', () => {
+  const objective = { textContent: '' };
+  globalThis.document = { querySelector: selector => selector === '#objective' ? objective : null };
+  const game = {
+    scene: { remove() {} },
+    clock: { elapsedTime: 0 },
+    aircraft: { name: 'VANGUARD' },
+    combat: {
+      targets: [], totalKills: 0, score: 0,
+      namedAceSpawned: false, crowEncounterStarted: false,
+      spawnNamedAce() { this.namedAceSpawned = true; }
+    },
+    awardMission() {}
+  };
+  const campaign = new Campaign(game);
+  game.campaign = campaign;
+  campaign.start();
+  assert.match(objective.textContent, /HOSTILES 0 \/ 6/);
+  assert.match(objective.textContent, /REAPER NOT YET ENGAGED/);
+  assert.match(objective.textContent, /CROW VECTOR AWAITING REAPER/);
+
+  campaign.onDroneDestroyed();
+  campaign.onDroneDestroyed();
+  campaign.onDroneDestroyed();
+  assert.match(objective.textContent, /HOSTILES 3 \/ 6/);
+  assert.match(objective.textContent, /REAPER ACTIVE/);
+
+  campaign.onLeaderDefeated({ leaderId: 'silas-veyr' });
+  game.combat.crowEncounterStarted = true;
+  campaign.onLeaderDefeated({ leaderId: 'lucan-threx' });
+  assert.match(objective.textContent, /REAPER DEFEATED/);
+  assert.match(objective.textContent, /CROW VECTOR DEFEATED/);
+});
