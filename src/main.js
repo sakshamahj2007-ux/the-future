@@ -100,6 +100,23 @@ document.querySelector('#hq-return').addEventListener('click', () => {
   game.leaveHeadquarters();
   menu.classList.remove('hidden');
 });
+const hqDeckNames = {
+  bridge: 'COMMAND BRIDGE // Fleet command, navigation and strategic control.',
+  hangar: 'MAIN FLEET HANGAR // Three launch lanes and maintenance gantries.',
+  engineering: 'ENGINEERING CORE // Reactor housings, power conduits and propulsion systems.',
+  quarters: 'PILOT QUARTERS // Crew bunks, rest spaces and squadron living deck.',
+  operations: 'OPERATIONS / INTELLIGENCE // Tactical displays and mission analysis stations.'
+};
+document.querySelectorAll('[data-hq-room]').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('[data-hq-room]').forEach(item => item.classList.toggle('selected', item === button));
+  document.querySelector('#hq-deck-detail').textContent = hqDeckNames[button.dataset.hqRoom];
+  game.enterHeadquartersRoom(button.dataset.hqRoom);
+}));
+document.querySelector('#hq-exterior').addEventListener('click', () => {
+  game.headquarters.showExterior();
+  document.querySelector('#hq-deck-detail').textContent = 'EXTERIOR // AEGIS-PRIME flight deck overview.';
+  document.querySelectorAll('[data-hq-room]').forEach(item => item.classList.toggle('selected', item.dataset.hqRoom === 'bridge'));
+});
 document.querySelector('#hq-hangar').addEventListener('click', () => {
   hqScreen.classList.add('hidden');
   game.leaveHeadquarters();
