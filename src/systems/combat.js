@@ -72,6 +72,7 @@ export class Combat {
     if (this.boss) for (const point of this.boss.userData.weakpoints) if (point.visible) candidates.push({kind:'core',target:point,distance:point.getWorldPosition(new THREE.Vector3()).distanceTo(this.game.jet.position)});
     candidates.sort((a,b)=>a.distance-b.distance);
     this.lockedTarget = candidates[0] || null;
+    if (this.lockedTarget) this.game.pilotTrial?.record('lock');
     document.querySelector('#warning').textContent = this.lockedTarget ? 'MISSILE LOCK // TARGET ACQUIRED' : 'NO VALID TARGET IN RANGE';
   }
 
@@ -87,6 +88,7 @@ export class Combat {
     this.game.scene.add(missile);
     this.missiles.push({mesh:missile,lock:this.lockedTarget,age:0});
     this.missileAmmo--; this.lockedTarget = null;
+    this.game.pilotTrial?.record('missile');
     document.querySelector('#warning').textContent = 'FOX THREE // GUIDED MISSILE AWAY · '+this.missileAmmo+' REMAINING';
   }
 
@@ -877,12 +879,14 @@ export class Combat {
             shot.userData.dead=true; this.game.scene.remove(shot); break;
           }
           target.hp -= (1 + this.game.weaponLevel) * (this.game.pilotAbility?.modifiers.weapon || 1) * (target.leaderId === 'cira-dorne' && target.redlineHeat > 0 ? 1.6 : 1);
+          if (target.leaderId || target.namedAce) this.game.pilotTrial?.record('aceDamage');
           target.group.children[0].material.emissiveIntensity = 2.6;
           if (target.namedAce) { const warning = document.querySelector('#warning'); if (warning) warning.textContent = 'REAPER ACE // '+target.namedAce.name+' · ARMOUR '+Math.max(0,target.hp)+'/'+target.maxHp; }
           target.group.scale.setScalar(.94);
           shot.userData.dead = true;
           this.game.scene.remove(shot);
           if (target.hp <= 0) {
+            this.game.pilotTrial?.record('cannonKill');
             this.createExplosion(target.group.position.clone(), 0xff8a62, .85);
             this.game.scene.remove(target.group);
             if (target.decoy) this.addScore(10); else { this.addScore(target.namedAce ? 500 : 100); this.totalKills++; }
