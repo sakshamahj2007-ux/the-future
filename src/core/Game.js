@@ -133,7 +133,7 @@ export class Game {
       this.hqInteractLatch=true;
       const person=this.headquarters.findNearbyCrew(this.camera.position,4.5);
       const panel=document.querySelector('#hq-interaction');
-      if(panel) panel.textContent=person ? person.userData.name+' // '+person.userData.role+' — Crew member ready for a conversation.' : 'NO CREW MEMBER IN RANGE // Move closer to a staff member.';
+      if(panel) panel.textContent=person ? person.userData.name+' // '+person.userData.role+' — “'+person.userData.dialogue+'”' : 'NO CREW MEMBER IN RANGE // Move closer to a staff member.';
     }
     if(!k.KeyE) this.hqInteractLatch=false;
   }
