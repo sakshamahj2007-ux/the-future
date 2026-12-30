@@ -144,7 +144,7 @@ export function buildCanyon(scene) {
     color: 0x176c72, metalness: .12, roughness: .24, clearcoat: .9,
     clearcoatRoughness: .12, transparent: true, opacity: .96
   });
-  waterMaterial.onBeforeCompile = shader => {
+  let waterShader = null;\n  waterMaterial.onBeforeCompile = shader => {\n    waterShader = shader;\n    shader.uniforms.uRiverTime = { value: 0 };
     shader.vertexShader = shader.vertexShader.replace(
       '#include <common>',
       '#include <common>
@@ -153,7 +153,7 @@ varying vec3 vRiverWorld;'
       '#include <begin_vertex>',
       '#include <begin_vertex>
 vRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-transformed.z += sin(position.x * 0.34 + position.y * 0.2) * 0.10 + sin(position.y * 0.16) * 0.07;'
+transformed.z += sin(position.x * 0.34 + position.y * 0.2 - uRiverTime * 1.15) * 0.10 + sin(position.y * 0.16 + uRiverTime * .72) * 0.07;'
     );
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <common>',
@@ -202,5 +202,5 @@ diffuseColor.rgb *= 0.94 + riverRipple * 0.045;'
   const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: 0xf0d5b3, size: .13, transparent: true, opacity: .25, depthWrite: false }));
   group.add(dust);
 
-  return { group, dust };
+  return {\n    group, dust,\n    update(dt) {\n      if (waterShader) waterShader.uniforms.uRiverTime.value += dt;\n    }\n  };
 }
