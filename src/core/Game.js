@@ -63,8 +63,7 @@ export class Game {
   }
 
   awardMission(key, credits) {
-    if (this.progression.missions[key]) return false;
-    this.progression.missions[key] = true;
+    this.progression.missions[key] = (this.progression.missions[key] || 0) + 1;
     this.progression.credits += credits;
     saveProgression(this.progression);
     dispatchEvent(new Event('progression-updated'));
