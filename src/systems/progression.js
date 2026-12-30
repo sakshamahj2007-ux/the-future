@@ -8,12 +8,12 @@ const fresh = () => ({
   credits: 0,
   upgrades: { engine: 0, armour: 0, weapon: 0 },
   missions: { drones: false, carrier: false, extraction: false },
-  career: { sorties: 0, victories: 0, defeats: 0, totalKills: 0, totalScore: 0, bestScore: 0, flightSeconds: 0, experience: 0, commendations: [] }
+  career: { sorties: 0, victories: 0, defeats: 0, totalKills: 0, totalScore: 0, bestScore: 0, flightSeconds: 0, experience: 0, commendations: [], qualifiedPilots: [] }
 });
 export function loadProgression() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    return { ...fresh(), ...(saved || {}), upgrades: { ...fresh().upgrades, ...(saved?.upgrades || {}) }, missions: { ...fresh().missions, ...(saved?.missions || {}) }, career: { ...fresh().career, ...(saved?.career || {}), commendations: [...(saved?.career?.commendations || [])] } };
+    return { ...fresh(), ...(saved || {}), upgrades: { ...fresh().upgrades, ...(saved?.upgrades || {}) }, missions: { ...fresh().missions, ...(saved?.missions || {}) }, career: { ...fresh().career, ...(saved?.career || {}), commendations: [...(saved?.career?.commendations || [])], qualifiedPilots: [...(saved?.career?.qualifiedPilots || [])] } };
   } catch { return fresh(); }
 }
 export function saveProgression(data) {
@@ -37,8 +37,12 @@ export function recordSortie(data, result) {
   career.bestScore = Math.max(career.bestScore, score);
   career.flightSeconds += seconds;
   career.experience += (result.success ? 250 : 60) + kills * 15 + Math.floor(score / 100);
+  if (result.pilotTrial?.complete && result.pilotId) {
+    career.qualifiedPilots = [...new Set([...(career.qualifiedPilots || []), result.pilotId])];
+  }
   const awards = [
     ['FIRST SORTIE', career.sorties >= 1],
+    ['PILOT QUALIFIED', Boolean(result.pilotTrial?.complete)],
     ['CARRIER BREAKER', result.success],
     ['ACE HUNTER', career.totalKills >= 10],
     ['VETERAN WING', career.sorties >= 10],
