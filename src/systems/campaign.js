@@ -48,8 +48,16 @@ export class Campaign {
       this.aceIntroduced = true;
       this.game.combat.spawnNamedAce();
     }
-    this.render('MISSION 01 // HOSTILES DESTROYED ' + this.progress + ' / ' + this.missions[0].target);
-    if (this.progress >= this.missions[0].target) {
+    const target = this.missions[0].target;
+    const reaperAlive = this.game.combat.targets.some(enemy => enemy.namedAce?.callsign === 'REAPER' && enemy.hp > 0);
+    const crowAlive = this.game.combat.targets.some(enemy => enemy.leaderId === 'lucan-threx' && enemy.hp > 0);
+    const leadersCleared = this.game.combat.namedAceSpawned && !reaperAlive && this.game.combat.crowEncounterStarted && !crowAlive;
+    if (this.progress >= target && !leadersCleared) {
+      this.render('MISSION 01 // HOSTILE SCREEN CLEARED · ELIMINATE REAPER + CROW VECTOR');
+      return;
+    }
+    this.render('MISSION 01 // HOSTILES DESTROYED ' + Math.min(this.progress, target) + ' / ' + target);
+    if (this.progress >= target && leadersCleared) {
       this.game.awardMission('drones', 150);
       this.index = 1;
       this.progress = 0;
