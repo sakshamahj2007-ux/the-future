@@ -149,18 +149,18 @@ export function buildCanyon(scene) {
     waterShader = shader;
     shader.uniforms.uRiverTime = { value: 0 };
     shader.vertexShader = shader.vertexShader.replace(
-      '#include <common>\\nuniform float uRiverTime;\\nvarying vec3 vRiverWorld;',
-      '#include <common>\\nuniform float uRiverTime;\\nvarying vec3 vRiverWorld;'
+      '#include <common>',
+      '#include <common>\nuniform float uRiverTime;\nvarying vec3 vRiverWorld;'
     ).replace(
-      '#include <begin_vertex>\\nvRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;\\ntransformed.z += sin(position.x * 0.34 + position.y * 0.2 - uRiverTime * 1.15) * 0.10 + sin(position.y * 0.16 + uRiverTime * .72) * 0.07;',
-      '#include <begin_vertex>\\nvRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;\\ntransformed.z += sin(position.x * 0.34 + position.y * 0.2 - uRiverTime * 1.15) * 0.10 + sin(position.y * 0.16 + uRiverTime * .72) * 0.07;'
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;\ntransformed.z += sin(position.x * 0.34 + position.y * 0.2 - uRiverTime * 1.15) * 0.10 + sin(position.y * 0.16 + uRiverTime * .72) * 0.07;'
     );
     shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <common>\\nuniform float uRiverTime;\\nvarying vec3 vRiverWorld;',
-      '#include <common>\\nuniform float uRiverTime;\\nvarying vec3 vRiverWorld;'
+      '#include <common>',
+      '#include <common>\nuniform float uRiverTime;\nvarying vec3 vRiverWorld;'
     ).replace(
-      '#include <color_fragment>\\nfloat riverRipple = sin(vRiverWorld.x * 0.48 + vRiverWorld.z * 0.17 - uRiverTime * 1.15) * sin(vRiverWorld.z * 0.31 + uRiverTime * .72);\\nfloat riverEdge = smoothstep(0.0, 1.0, abs(vRiverWorld.x) / 29.0);\\nvec3 deepRiver = vec3(0.025, 0.16, 0.19);\\nvec3 shallowRiver = vec3(0.12, 0.39, 0.39);\\ndiffuseColor.rgb *= mix(deepRiver, shallowRiver, riverEdge) * (0.96 + riverRipple * 0.075);',
-      '#include <color_fragment>\\nfloat riverRipple = sin(vRiverWorld.x * 0.48 + vRiverWorld.z * 0.17 - uRiverTime * 1.15) * sin(vRiverWorld.z * 0.31 + uRiverTime * .72);\\nfloat riverEdge = smoothstep(0.0, 1.0, abs(vRiverWorld.x) / 29.0);\\nvec3 deepRiver = vec3(0.025, 0.16, 0.19);\\nvec3 shallowRiver = vec3(0.12, 0.39, 0.39);\\ndiffuseColor.rgb *= mix(deepRiver, shallowRiver, riverEdge) * (0.96 + riverRipple * 0.075);'
+      '#include <color_fragment>',
+      '#include <color_fragment>\nfloat riverRipple = sin(vRiverWorld.x * 0.48 + vRiverWorld.z * 0.17 - uRiverTime * 1.15) * sin(vRiverWorld.z * 0.31 + uRiverTime * .72);\nfloat riverEdge = smoothstep(0.0, 1.0, abs(vRiverWorld.x) / 29.0);\nvec3 deepRiver = vec3(0.025, 0.16, 0.19);\nvec3 shallowRiver = vec3(0.12, 0.39, 0.39);\ndiffuseColor.rgb *= mix(deepRiver, shallowRiver, riverEdge) * (0.96 + riverRipple * 0.075);'
     );
   };
   waterMaterial.customProgramCacheKey = () => 'aegis-river-ripple-v2';
