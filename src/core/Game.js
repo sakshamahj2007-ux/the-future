@@ -276,7 +276,7 @@ export class Game {
   bind() {
     addEventListener('keydown', e => {
       this.keys[e.code] = true;
-      if (e.code === 'KeyM' && this.running && !this.paused) { this.combat.toggleLock(); this.missionTutorial?.record('lock'); }
+      if (e.code === 'KeyM' && this.running && !this.paused) { this.combat.toggleLock(); if (this.combat.lockedTarget) this.missionTutorial?.record('lock'); }
       if (e.code === 'KeyF' && this.running && !this.paused) this.combat.launchMissile();
       if (e.code === 'KeyG' && this.running && !this.paused) this.combat.deployFlares();
       if (e.code === 'KeyQ' && this.running && !this.paused) { if (this.pilotAbility.activate()) this.missionTutorial?.record('ability'); }
