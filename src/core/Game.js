@@ -121,6 +121,7 @@ export class Game {
     this.camera.lookAt(this.jet.position.x * 0.25, this.jet.position.y, -24);
     this.weather.update(dt);
     this.frontier.update(dt);
+    this.campaign.update(dt);
     document.querySelector('#speed').textContent = 'SPEED ' + String(Math.round(this.speed)).padStart(3, '0');
     document.querySelector('#altitude').textContent = String(Math.round(1200 + this.jet.position.y * 35));
     document.querySelector('#boost').textContent = boosting ? 'AFTERBURNER ACTIVE' : 'AFTERBURNER ' + Math.round(this.boost) + '%';
