@@ -33,6 +33,12 @@ export class PilotTrial {
     this.render();
   }
 
+  reset() {
+    for (const key of Object.keys(this.progress)) this.progress[key] = 0;
+    this.completed = false;
+    this.render();
+  }
+
   getResult() {
     const trial = TRIALS[this.profile?.id];
     if (!trial) return { title:'NO PILOT TRIAL ASSIGNED', complete:false, tasks:[] };
