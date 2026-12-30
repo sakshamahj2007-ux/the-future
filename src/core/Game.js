@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createJet } from '../systems/aircraft.js';
+import { AIRCRAFT, createJet } from '../systems/aircraft.js';
 import { buildCanyon } from '../systems/environment.js';
 import { Weather } from '../systems/weather.js';
 import { Combat } from '../systems/combat.js';
@@ -25,7 +25,9 @@ export class Game {
     this.keys = {};
     this.running = false;
     this.paused = false;
-    this.health = 100;
+    this.selectedAircraftId = localStorage.getItem('future-aircraft') || 'vanguard';
+    this.aircraft = AIRCRAFT[this.selectedAircraftId] || AIRCRAFT.vanguard;
+    this.health = this.aircraft.maxHealth;
     this.speed = 0;
     this.boost = 100;
     this.cameraMode = 0;
@@ -35,7 +37,7 @@ export class Game {
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     this.scene.add(sun);
-    this.jet = createJet();
+    this.jet = createJet(this.selectedAircraftId);
     this.scene.add(this.jet);
     this.world = buildCanyon(this.scene);
     this.weather = new Weather(this);
@@ -68,6 +70,12 @@ export class Game {
   start() {
     this.running = true;
     this.paused = false;
+    this.health = this.aircraft.maxHealth;
+    this.boost = 100;
+    const health = document.querySelector('#health');
+    const label = document.querySelector('#health-text');
+    if (health) health.style.width = '100%';
+    if (label) label.textContent = '100%';
     this.campaign.start();
     this.clock.getDelta();
   }
@@ -98,14 +106,14 @@ export class Game {
     if (!this.running || this.paused) return;
     const k = this.keys;
     const boosting = (k.ShiftLeft || k.ShiftRight) && this.boost > 0;
-    this.boost = THREE.MathUtils.clamp(this.boost + (boosting ? -35 : 17) * dt, 0, 100);
+    this.boost = THREE.MathUtils.clamp(this.boost + (boosting ? -this.aircraft.boostDrain : this.aircraft.boostRecharge) * dt, 0, 100);
     const targetX = ((k.KeyD || k.ArrowRight) ? 1 : 0) - ((k.KeyA || k.ArrowLeft) ? 1 : 0);
     const targetY = ((k.KeyW || k.ArrowUp) ? 1 : 0) - ((k.KeyS || k.ArrowDown) ? 1 : 0);
     this.jet.position.x = THREE.MathUtils.damp(this.jet.position.x, targetX * 7, 2.7, dt);
     this.jet.position.y = THREE.MathUtils.damp(this.jet.position.y, 2 + targetY * 3, 2.7, dt);
     this.jet.rotation.z = THREE.MathUtils.damp(this.jet.rotation.z, -targetX * 0.48, 4, dt);
     this.jet.rotation.x = THREE.MathUtils.damp(this.jet.rotation.x, targetY * 0.16, 3, dt);
-    this.speed = THREE.MathUtils.damp(this.speed, boosting ? 230 : 145, 1.4, dt);
+    this.speed = THREE.MathUtils.damp(this.speed, boosting ? this.aircraft.boostSpeed : this.aircraft.cruiseSpeed, 1.4, dt);
     this.world.group.position.z += this.speed * dt * 0.12;
     if (this.world.group.position.z > 80) this.world.group.position.z = 0;
     if (k.Space) this.combat.fire(dt);
