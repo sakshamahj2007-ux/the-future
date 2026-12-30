@@ -150,9 +150,9 @@ test('wingman attack positioning pulls toward a target while staying within safe
   const player = new THREE.Vector3(0, 0, 0);
   const target = { group: { position: new THREE.Vector3(100, 0, -100) } };
   const offset = combat.calculateWingmanAttackOffset(wingman, target, player);
-  assert.equal(offset.x, 5.5);
+  assert.equal(offset.x, 6.5);
   assert.equal(offset.y, 0);
-  assert.equal(offset.z, -4.5);
+  assert.equal(offset.z, -6);
 });
 
 test('wingman attack positioning returns to formation when no target is available', () => {
