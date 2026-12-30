@@ -34,6 +34,20 @@ export class Combat {
     this.ciraEncounterStarted = false;
   }
 
+  clearEnemyShots(radius = 16) {
+    const origin = this.game.jet.position;
+    let cleared = 0;
+    for (const shot of this.enemyShots) {
+      if (!shot.userData.dead && shot.position.distanceTo(origin) < radius) {
+        shot.userData.dead = true;
+        this.game.scene.remove(shot);
+        cleared++;
+      }
+    }
+    this.enemyShots = this.enemyShots.filter(shot => !shot.userData.dead);
+    return cleared;
+  }
+
   deployFlares() {
     if (this.flareCooldown > 0) { document.querySelector('#warning').textContent = 'COUNTERMEASURES RECHARGING'; return; }
     this.flareCooldown = 5;
@@ -168,7 +182,8 @@ export class Combat {
   fire(dt) {
     this.cooldown -= dt;
     if (this.cooldown > 0) return;
-    this.cooldown = 0.105;
+    const fireRate = this.game.pilotAbility?.modifiers.fireRate || 1;
+    this.cooldown = 0.105 * fireRate;
     const mesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.13, 8, 6),
       new THREE.MeshBasicMaterial({ color: 0x7affed })
@@ -822,7 +837,7 @@ export class Combat {
         }
       }
       target.fire -= dt;
-      if (target.fire <= 0 && target.group.position.z < -20) {
+      if (target.fire <= 0 && target.group.position.z < -20 && !this.game.pilotAbility?.modifiers.enemyFireSuppressed) {
         target.fire = THREE.MathUtils.randFloat(...(target.archetype?.fireRate || [1.8,3.4]));
         const shot = new THREE.Mesh(
           new THREE.SphereGeometry(target.archetype?.style === 'heavy' ? .32 : .22, 8, 6),
@@ -861,7 +876,7 @@ export class Combat {
             const warning=document.querySelector('#warning'); if(warning) warning.textContent='FROST LANCE // SHOTS ABSORBED BY AEGIS SCREEN';
             shot.userData.dead=true; this.game.scene.remove(shot); break;
           }
-          target.hp -= (1 + this.game.weaponLevel) * (target.leaderId === 'cira-dorne' && target.redlineHeat > 0 ? 1.6 : 1);
+          target.hp -= (1 + this.game.weaponLevel) * (this.game.pilotAbility?.modifiers.weapon || 1) * (target.leaderId === 'cira-dorne' && target.redlineHeat > 0 ? 1.6 : 1);
           target.group.children[0].material.emissiveIntensity = 2.6;
           if (target.namedAce) { const warning = document.querySelector('#warning'); if (warning) warning.textContent = 'REAPER ACE // '+target.namedAce.name+' · ARMOUR '+Math.max(0,target.hp)+'/'+target.maxHp; }
           target.group.scale.setScalar(.94);
@@ -890,7 +905,7 @@ export class Combat {
               if(warning) warning.textContent='DREAD SOVEREIGN COMMAND SHIELD // ELIMINATE KAEL DRAVEN';
               shot.userData.dead=true; this.game.scene.remove(shot); break;
             }
-            point.userData.hp -= 1 + this.game.weaponLevel;
+            point.userData.hp -= (1 + this.game.weaponLevel) * (this.game.pilotAbility?.modifiers.weapon || 1);
             shot.userData.dead = true;
             this.game.scene.remove(shot);
             if (point.userData.hp <= 0) {
