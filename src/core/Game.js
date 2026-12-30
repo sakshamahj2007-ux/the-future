@@ -54,6 +54,10 @@ export class Game {
     this.headquarters = buildHeadquarters(this.scene);
     this.headquarters.group.visible = false;
     this.inHeadquarters = false;
+    this.hqRoomActive = false;
+    this.hqYaw = 0;
+    this.hqPitch = -0.08;
+    this.hqInteractLatch = false;
     this.bind();
     this.resize();
     addEventListener('resize', () => this.resize());
@@ -65,6 +69,7 @@ export class Game {
     this.inHeadquarters = true;
     this.world.group.visible = false;
     this.jet.visible = false;
+    this.hqRoomActive = false;
     this.headquarters.showExterior();
     this.headquarters.group.visible = true;
     this.camera.far = 1800;
@@ -77,14 +82,18 @@ export class Game {
   enterHeadquartersRoom(roomId) {
     if (!this.inHeadquarters) return;
     this.headquarters.showRoom(roomId);
+    this.hqRoomActive = true;
+    this.hqYaw = 0;
+    this.hqPitch = -0.08;
     this.camera.far = 300;
-    this.camera.position.set(0, 8, 25);
+    this.camera.position.set(0, 5.5, 12);
     this.camera.lookAt(0, 5, 0);
     this.camera.updateProjectionMatrix();
   }
 
   viewHeadquartersExterior() {
     if (!this.inHeadquarters) return;
+    this.hqRoomActive = false;
     this.headquarters.showExterior();
     this.camera.far = 1800;
     this.camera.position.set(105, 75, 165);
@@ -94,6 +103,8 @@ export class Game {
 
   leaveHeadquarters() {
     this.inHeadquarters = false;
+    this.hqRoomActive = false;
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
     this.headquarters.showExterior();
     this.headquarters.group.visible = false;
     this.world.group.visible = true;
@@ -102,6 +113,29 @@ export class Game {
     this.camera.position.set(0, 5, 15);
     this.camera.lookAt(0, 2, -24);
     this.camera.updateProjectionMatrix();
+  }
+
+  updateHeadquarters(dt) {
+    if (!this.hqRoomActive) return;
+    const k=this.keys;
+    const forward=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0);
+    const strafe=(k.KeyD?1:0)-(k.KeyA?1:0);
+    const speed=10*dt;
+    const dx=Math.sin(this.hqYaw)*forward*speed+Math.cos(this.hqYaw)*strafe*speed;
+    const dz=-Math.cos(this.hqYaw)*forward*speed+Math.sin(this.hqYaw)*strafe*speed;
+    this.camera.position.x=THREE.MathUtils.clamp(this.camera.position.x+dx,-18.5,18.5);
+    this.camera.position.z=THREE.MathUtils.clamp(this.camera.position.z+dz,-12.5,13.5);
+    if(k.ArrowLeft) this.hqYaw+=dt*1.7;
+    if(k.ArrowRight) this.hqYaw-=dt*1.7;
+    const look=new THREE.Vector3(Math.sin(this.hqYaw),this.hqPitch,-Math.cos(this.hqYaw));
+    this.camera.lookAt(this.camera.position.clone().add(look));
+    if(k.KeyE&&!this.hqInteractLatch){
+      this.hqInteractLatch=true;
+      const person=this.headquarters.findNearbyCrew(this.camera.position,4.5);
+      const panel=document.querySelector('#hq-interaction');
+      if(panel) panel.textContent=person ? person.userData.name+' // '+person.userData.role+' — Crew member ready for a conversation.' : 'NO CREW MEMBER IN RANGE // Move closer to a staff member.';
+    }
+    if(!k.KeyE) this.hqInteractLatch=false;
   }
 
   applyUpgrades() {
@@ -133,6 +167,8 @@ export class Game {
       }
     });
     addEventListener('keyup', e => this.keys[e.code] = false);
+    this.canvas.addEventListener('click', () => { if (this.inHeadquarters && this.hqRoomActive && document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.(); });
+    addEventListener('mousemove', e => { if (this.inHeadquarters && this.hqRoomActive && document.pointerLockElement === this.canvas) { this.hqYaw -= e.movementX * .0022; this.hqPitch = THREE.MathUtils.clamp(this.hqPitch - e.movementY * .0018, -0.48, 0.38); } });
   }
 
   resize() {
@@ -244,7 +280,7 @@ export class Game {
     requestAnimationFrame(() => this.animate());
     const dt = Math.min(this.clock.getDelta(), 0.04);
     this.update(dt);
-    if (this.inHeadquarters) this.headquarters.update(dt);
+    if (this.inHeadquarters) { this.headquarters.update(dt); this.updateHeadquarters(dt); }
     this.renderer.render(this.scene, this.camera);
   }
 }
