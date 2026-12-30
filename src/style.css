@@ -28,3 +28,15 @@
 .hq-actions{display:flex;gap:8px;margin-top:15px;flex-wrap:wrap}.hq-actions button{flex:1;min-width:145px;padding:12px 10px;font:800 10px Rajdhani;letter-spacing:1px;cursor:pointer}
 .hq-caption{position:absolute;bottom:0;right:0;color:#8daab4;font-size:9px;letter-spacing:2px;text-shadow:0 2px 8px #000}
 @media(max-width:760px){.headquarters{inset:78px 3vw 2vh;align-items:flex-end}.hq-panel{width:100%;max-height:72vh;padding:18px}.hq-topline{font-size:8px;letter-spacing:1px}.hq-caption{display:none}.hq-regions{grid-template-columns:1fr 1fr}}
+
+
+/* AEGIS-PRIME interior deck selector */
+.hq-rooms{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.hq-room{display:grid;gap:4px;text-align:left;padding:9px;background:#0a202c;border:1px solid #a8d2d522;color:#dff6f7;cursor:pointer}
+.hq-room b{font:700 12px 'Barlow Condensed';letter-spacing:.8px}
+.hq-room small{font-size:8px;letter-spacing:1px;color:#78a4ae}
+.hq-room:hover,.hq-room.selected{border-color:#6be5db;background:#10313b}
+.hq-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.hq-actions #hq-return{grid-column:1/-1}
+.hq-actions button{min-width:0}
+@media(max-width:760px){.hq-rooms{grid-template-columns:1fr 1fr}.hq-room{padding:8px}.hq-room b{font-size:11px}.hq-actions{grid-template-columns:1fr 1fr}}
