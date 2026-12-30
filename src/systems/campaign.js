@@ -37,6 +37,7 @@ export class Campaign {
     this.progress++;
     this.render('MISSION 01 // HOSTILES DESTROYED ' + this.progress + ' / ' + this.missions[0].target);
     if (this.progress >= this.missions[0].target) {
+      this.game.awardMission('drones', 150);
       this.index = 1;
       this.progress = 0;
       this.render('MISSION 02 // DESTROY THE CAPITAL AIRSHIP CORES');
@@ -45,6 +46,7 @@ export class Campaign {
 
   onBossDestroyed() {
     if (this.complete || this.index !== 1) return;
+    this.game.awardMission('carrier', 350);
     this.index = 2;
     this.progress = 0;
     this.render('MISSION 03 // REACH THE EXTRACTION GATE');
@@ -89,6 +91,7 @@ export class Campaign {
   completeCampaign() {
     if (this.complete) return;
     this.complete = true;
+    this.game.awardMission('extraction', 500);
     if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
     this.render('CAMPAIGN COMPLETE // FRONTIER SECURED');
     this.game.paused = true;
