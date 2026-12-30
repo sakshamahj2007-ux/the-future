@@ -875,7 +875,11 @@ export class Combat {
 
     this.shots = this.shots.filter(s => !s.userData.dead);
     this.targets = this.targets.filter(t => {
-      const active = t.hp > 0 && t.group.position.z < 22;
+      const escaped = t.hp > 0 && t.group.position.z >= 22;
+      if (escaped && this.game.campaign.index === 0 && (t.namedAce || t.leaderId === 'lucan-threx')) {
+        this.game.campaign.failLeaderEscape(t);
+      }
+      const active = t.hp > 0 && !escaped;
       if (!active) this.game.scene.remove(t.group);
       return active;
     });
