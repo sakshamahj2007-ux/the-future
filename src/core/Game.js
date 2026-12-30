@@ -82,6 +82,9 @@ export class Game {
   enterHeadquartersRoom(roomId) {
     if (!this.inHeadquarters) return;
     this.headquarters.showRoom(roomId);
+    this.hqLastConsoleKind=null;
+    const action=document.querySelector('#hq-console-action'); if(action) action.classList.add('hidden');
+    const panel=document.querySelector('#hq-interaction'); if(panel) panel.textContent='WASD MOVE · MOUSE LOOK · E INTERACT';
     this.hqRoomActive = true;
     this.hqYaw = 0;
     this.hqPitch = -0.08;
@@ -94,6 +97,8 @@ export class Game {
   viewHeadquartersExterior() {
     if (!this.inHeadquarters) return;
     this.hqRoomActive = false;
+    this.hqLastConsoleKind=null;
+    const action=document.querySelector('#hq-console-action'); if(action) action.classList.add('hidden');
     this.headquarters.showExterior();
     this.camera.far = 1800;
     this.camera.position.set(105, 75, 165);
