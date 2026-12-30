@@ -23,7 +23,8 @@ These are the signature craft assigned to the Dominion's senior command, elite a
 - The roster and craft specifications are now data-driven in src/systems/enemy_leader_aircraft.js.
 - Character dossiers in src/systems/characters.js now reference their signature craft.
 - Silas Veyr's REAPER-IX is connected to the live named-ace encounter and its palette, health, speed and firing cadence are read from the registry.
-- The remaining signature craft are assigned and specified, but are not yet individually spawned as fully modelled boss encounters. Their unique systems are future implementation work; descriptions above are design targets, not claims of completed gameplay.
+- Kael Draven's DREAD SOVEREIGN now spawns during Mission 2 with its own command-strikecraft silhouette and heavy movement profile. Its command shield protects the capital airship's weakpoints until the player destroys the DREAD SOVEREIGN.
+- The remaining signature craft are assigned and specified, but are not yet individually spawned as fully modelled encounters. Their unique systems remain future implementation work; descriptions above are design targets, not claims of completed gameplay.
 
 ## Visual production rules
 
