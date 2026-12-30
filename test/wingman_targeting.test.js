@@ -64,3 +64,30 @@ test('hostile projectile pool stays capped and removes the oldest shot', () => {
   assert.equal(shots[0].userData.dead, true);
   assert.deepEqual(removed, [shots[0]]);
 });
+
+test('wingmen can take hits and are disabled until their reserve respawn', () => {
+  const combat = Object.create(Combat.prototype);
+  const previousDocument = globalThis.document;
+  globalThis.document = { querySelector: () => ({ textContent: '' }) };
+  const wingman = {
+    callsign: 'NOVA',
+    active: true,
+    hp: 3,
+    group: { visible: true }
+  };
+  try {
+    assert.equal(combat.damageWingman(wingman, 1), false);
+    assert.equal(wingman.hp, 2);
+    assert.equal(wingman.active, true);
+    assert.equal(combat.damageWingman(wingman, 2), true);
+    assert.equal(wingman.hp, 0);
+    assert.equal(wingman.active, false);
+    assert.equal(wingman.respawnTimer, 10);
+    assert.equal(wingman.group.visible, false);
+    assert.equal(combat.damageWingman(wingman, 1), false);
+    assert.equal(wingman.hp, 0);
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+});
