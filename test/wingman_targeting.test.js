@@ -161,3 +161,31 @@ test('wingman attack positioning returns to formation when no target is availabl
   const offset = combat.calculateWingmanAttackOffset(wingman, null, new THREE.Vector3());
   assert.deepEqual(offset.toArray(), [0, 0, 0]);
 });
+
+test('squadron tactical orders cycle through balanced, attack and guard', () => {
+  const combat = Object.create(Combat.prototype);
+  combat.wingmanTactic = 'balanced';
+  const previousDocument = globalThis.document;
+  globalThis.document = { querySelector: () => ({ textContent: '' }) };
+  try {
+    assert.equal(combat.cycleWingmanTactic(), 'attack');
+    assert.equal(combat.cycleWingmanTactic(), 'guard');
+    assert.equal(combat.cycleWingmanTactic(), 'balanced');
+    assert.equal(combat.setWingmanTactic('invalid'), false);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
+test('attack orders increase attack-run positioning and guard orders reduce it', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { side: 1, offset: 7 };
+  const player = new THREE.Vector3();
+  const target = { group: { position: new THREE.Vector3(20, 0, -50) } };
+  combat.wingmanTactic = 'attack';
+  const attack = combat.calculateWingmanAttackOffset(wingman, target, player);
+  combat.wingmanTactic = 'guard';
+  const guard = combat.calculateWingmanAttackOffset(wingman, target, player);
+  assert.ok(Math.abs(attack.x) > Math.abs(guard.x));
+  assert.ok(Math.abs(attack.z) > Math.abs(guard.z));
+});
