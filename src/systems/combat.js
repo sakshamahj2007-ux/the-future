@@ -49,7 +49,7 @@ export class Combat {
     if (this.lockDisruption > 0) { document.querySelector('#warning').textContent = 'VEIL EMPRESS // TARGETING SYSTEM JAMMED'; return; }
     if (this.lockedTarget) { this.lockedTarget = null; document.querySelector('#warning').textContent = 'TARGET LOCK RELEASED'; return; }
     const candidates = [];
-    for (const target of this.targets) if (target.hp > 0 && target.group.position.z < -8) candidates.push({kind:'drone',target,distance:target.group.position.distanceTo(this.game.jet.position) + (target.decoy ? -5 : 0)});
+    for (const target of this.targets) if (target.hp > 0 && target.group.position.z < -8 && !(target.leaderId === 'vexa-rhyne' && target.cloakTime > 0)) candidates.push({kind:'drone',target,distance:target.group.position.distanceTo(this.game.jet.position) + (target.decoy ? -5 : 0)});
     if (this.boss) for (const point of this.boss.userData.weakpoints) if (point.visible) candidates.push({kind:'core',target:point,distance:point.getWorldPosition(new THREE.Vector3()).distanceTo(this.game.jet.position)});
     candidates.sort((a,b)=>a.distance-b.distance);
     this.lockedTarget = candidates[0] || null;
