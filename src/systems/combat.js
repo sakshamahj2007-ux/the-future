@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ENEMY_LEADER_AIRCRAFT } from './enemy_leader_aircraft.js';
 
 export class Combat {
   constructor(game) {
@@ -230,8 +231,9 @@ export class Combat {
     if (this.namedAceSpawned) return;
     this.namedAceSpawned = true;
     const group = new THREE.Group();
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0x9f2947, metalness: .86, roughness: .2, emissive: 0x4d071b, emissiveIntensity: 1.35 });
-    const edgeMat = new THREE.MeshBasicMaterial({ color: 0xff557b });
+    const craft = ENEMY_LEADER_AIRCRAFT['silas-veyr'];
+    const hullMat = new THREE.MeshStandardMaterial({ color: craft.palette.primary, metalness: .86, roughness: .2, emissive: craft.palette.emissive, emissiveIntensity: 1.35 });
+    const edgeMat = new THREE.MeshBasicMaterial({ color: craft.palette.accent });
     const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.92, 4.8, 6), hullMat);
     fuselage.rotation.x = -Math.PI / 2;
     group.add(fuselage);
@@ -258,14 +260,14 @@ export class Combat {
     group.add(insignia);
     group.position.set(0, 7, -185);
     this.game.scene.add(group);
-    const archetype = { id:'REAPER ACE', hp:14, speed:23, fireRate:[.85,1.2], color:0xff557b, emissive:0x4d071b, scale:1.15, style:'ace' };
+    const archetype = { id:craft.id, hp:craft.combat.health, speed:craft.combat.speed, fireRate:craft.combat.fireRate, color:craft.palette.accent, emissive:craft.palette.emissive, scale:1.15, style:'ace' };
     this.targets.push({
-      group, hp:14, maxHp:14, archetype, namedAce:{name:'Silas Veyr',callsign:'REAPER'},
+      group, hp:craft.combat.health, maxHp:craft.combat.health, archetype, namedAce:{name:'Silas Veyr',callsign:'REAPER',craft:craft.name},
       fire:.8, phase:1.7, maneuver:0, maneuverTimer:1.15,
       strafeDir:1, evasion:0, attackRun:true, aceBreak:0
     });
     const warning = document.querySelector('#warning');
-    if (warning) warning.textContent = 'HOSTILE ACE // SILAS VEYR · REAPER // INBOUND';
+    if (warning) warning.textContent = 'HOSTILE ACE // SILAS VEYR · REAPER // '+craft.name+' INBOUND';
     const objective = document.querySelector('#objective');
     if (objective) objective.textContent = 'MISSION 01 // REAPER ACE INTERCEPTED · DESTROY 5 HOSTILES';
   }
