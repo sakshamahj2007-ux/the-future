@@ -164,7 +164,8 @@ export class Combat {
 
   selectWingmanTarget(wingman) {
     const maxEngagementRange = 145;
-    const leaderPriority = 18;
+    const leaderPriority = wingman.role === 'hunter' ? 28 : 18;
+    const playerPosition = this.game.jet.position;
     const candidates = this.targets
       .filter(target =>
         target.hp > 0 &&
@@ -172,21 +173,23 @@ export class Combat {
         target.group.position.z < -12 &&
         target.group.position.distanceTo(wingman.group.position) <= maxEngagementRange
       )
-      .map(target => ({
-        target,
-        distance: target.group.position.distanceTo(wingman.group.position),
-        priority: target.leaderId || target.namedAce ? leaderPriority : 0
-      }));
-    candidates.sort((a, b) =>
-      (a.distance - a.priority) - (b.distance - b.priority)
-    );
+      .map(target => {
+        const distance = target.group.position.distanceTo(wingman.group.position);
+        const playerThreatDistance = target.group.position.distanceTo(playerPosition);
+        const leaderBonus = target.leaderId || target.namedAce ? leaderPriority : 0;
+        const guardianBonus = wingman.role === 'guardian'
+          ? Math.max(0, 32 - playerThreatDistance) * .8
+          : 0;
+        return { target, score: distance - leaderBonus - guardianBonus };
+      });
+    candidates.sort((a, b) => a.score - b.score);
     return candidates[0]?.target || null;
   }
 
   spawnWingmen() {
     const roster = [
-      {name:'Nyra Voss',callsign:'NOVA',color:0xb58cff,side:-1,offset:6.5,fireInterval:2.45,evasionStrength:1.35},
-      {name:'Kade Mercer',callsign:'RAZOR',color:0xff8068,side:1,offset:8,fireInterval:1.85,evasionStrength:0.9}
+      {name:'Nyra Voss',callsign:'NOVA',role:'guardian',color:0xb58cff,side:-1,offset:6.5,fireInterval:2.45,evasionStrength:1.35},
+      {name:'Kade Mercer',callsign:'RAZOR',role:'hunter',color:0xff8068,side:1,offset:8,fireInterval:1.85,evasionStrength:0.9}
     ];
     for (const pilot of roster) {
       const group = new THREE.Group();
