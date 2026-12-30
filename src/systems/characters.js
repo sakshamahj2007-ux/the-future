@@ -68,3 +68,13 @@ export function getCharacter(id) {
 export function getCharactersByFaction(faction) {
   return CHARACTERS.filter(character => character.faction === faction);
 }
+
+
+export const PLAYABLE_PILOTS = [
+  { id:'riven-cross', name:'Riven Cross', callsign:'ROOK', role:'Adaptive ace / balanced fighter', craft:'ECLIPSE-compatible interceptor', strengths:'Balanced handling, armour and weapon systems', weakness:'No specialist advantage', stats:{health:1,speed:1,boost:1,weapon:0,missiles:0}, quote:'The Frontier is bigger than one pilot.' },
+  { id:'nyra-voss', name:'Nyra Voss', callsign:'NOVA', role:'High-speed aerial duellist', craft:'Light interceptor', strengths:'Superior speed and boost efficiency', weakness:'Lower airframe integrity', stats:{health:.9,speed:1.1,boost:1.14,weapon:0,missiles:0}, quote:'Keep up, and I might let you take the lead.' },
+  { id:'kade-mercer', name:'Kade Mercer', callsign:'RAZOR', role:'Aggressive strike ace', craft:'Cannon-focused fighter', strengths:'Higher cannon damage and strong acceleration', weakness:'Reduced armour', stats:{health:.92,speed:1.04,boost:1,weapon:1,missiles:0}, quote:'You want the target? Earn the shot.' },
+  { id:'talia-wren', name:'Talia Wren', callsign:'KESTREL', role:'Recon and evasive specialist', craft:'Recon interceptor', strengths:'Fast handling and extra countermeasure capacity', weakness:'Lower armour and cannon output', stats:{health:.88,speed:1.08,boost:1.08,weapon:0,missiles:0}, quote:'See the fight before it sees you.' },
+  { id:'cassian-holt', name:'Cassian Holt', callsign:'ANVIL', role:'Heavy assault pilot', craft:'Armoured gunship', strengths:'Exceptional airframe integrity and heavier cannon', weakness:'Lower speed and boost', stats:{health:1.2,speed:.9,boost:.88,weapon:1,missiles:0}, quote:'If they want through, they come through me.' },
+  { id:'lyra-senn', name:'Lyra Senn', callsign:'STATIC', role:'Electronic warfare specialist', craft:'Systems warfare interceptor', strengths:'Additional guided missiles and efficient boost', weakness:'Slightly reduced armour', stats:{health:.94,speed:1,boost:1.08,weapon:0,missiles:2}, quote:'I can make their entire formation disappear from the board.' }
+];
