@@ -151,18 +151,24 @@ export class Combat {
   }
 
   selectWingmanTarget(wingman) {
-    const candidates = this.targets.filter(target =>
-      target.hp > 0 &&
-      !target.decoy &&
-      target.group.position.z < -12
+    const maxEngagementRange = 145;
+    const leaderPriority = 18;
+    const candidates = this.targets
+      .filter(target =>
+        target.hp > 0 &&
+        !target.decoy &&
+        target.group.position.z < -12 &&
+        target.group.position.distanceTo(wingman.group.position) <= maxEngagementRange
+      )
+      .map(target => ({
+        target,
+        distance: target.group.position.distanceTo(wingman.group.position),
+        priority: target.leaderId || target.namedAce ? leaderPriority : 0
+      }));
+    candidates.sort((a, b) =>
+      (a.distance - a.priority) - (b.distance - b.priority)
     );
-    candidates.sort((a, b) => {
-      const priority = target => target.leaderId || target.namedAce ? 28 : 0;
-      const scoreA = a.group.position.distanceTo(wingman.group.position) - priority(a);
-      const scoreB = b.group.position.distanceTo(wingman.group.position) - priority(b);
-      return scoreA - scoreB;
-    });
-    return candidates[0] || null;
+    return candidates[0]?.target || null;
   }
 
   spawnWingmen() {
