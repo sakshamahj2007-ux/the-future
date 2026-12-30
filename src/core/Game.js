@@ -273,6 +273,7 @@ export class Game {
       if (e.code === 'KeyF' && this.running && !this.paused) this.combat.launchMissile();
       if (e.code === 'KeyG' && this.running && !this.paused) this.combat.deployFlares();
       if (e.code === 'KeyQ' && this.running && !this.paused) this.pilotAbility.activate();
+      if (e.code === 'KeyV' && this.running && !this.paused) this.combat.cycleWingmanTactic();
       if (e.code === 'Escape' && this.running) {
         this.paused = !this.paused;
         dispatchEvent(new Event(this.paused ? 'game-pause' : 'game-resume'));
