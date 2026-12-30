@@ -4,6 +4,7 @@ import { buildCanyon } from '../systems/environment.js';
 import { Weather } from '../systems/weather.js';
 import { Combat } from '../systems/combat.js';
 import { FrontierSystems } from '../systems/frontier.js';
+import { Campaign } from '../systems/campaign.js';
 
 export class Game {
   constructor(canvas) {
@@ -40,6 +41,7 @@ export class Game {
     this.weather = new Weather(this);
     this.combat = new Combat(this);
     this.frontier = new FrontierSystems(this);
+    this.campaign = new Campaign(this);
     this.bind();
     this.resize();
     addEventListener('resize', () => this.resize());
@@ -66,6 +68,7 @@ export class Game {
   start() {
     this.running = true;
     this.paused = false;
+    this.campaign.start();
     this.clock.getDelta();
   }
 
