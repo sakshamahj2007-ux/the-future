@@ -90,7 +90,7 @@ export class Game {
   start() {
     this.running = true;
     this.paused = false;
-    this.health = this.aircraft.maxHealth;
+    this.health = this.maxHealth;
     this.boost = 100;
     const health = document.querySelector('#health');
     const label = document.querySelector('#health-text');
@@ -109,7 +109,7 @@ export class Game {
     this.health = Math.max(0, this.health - amount);
     const bar = document.querySelector('#health');
     const label = document.querySelector('#health-text');
-    const healthPercent = Math.round((this.health / this.aircraft.maxHealth) * 100);
+    const healthPercent = Math.round((this.health / this.maxHealth) * 100);
     if (bar) {
       bar.style.width = healthPercent + '%';
       bar.style.background = healthPercent < 30 ? '#ff684e' : '#6be5db';
@@ -135,6 +135,8 @@ export class Game {
     this.jet.rotation.z = THREE.MathUtils.damp(this.jet.rotation.z, -targetX * 0.48, 4, dt);
     this.jet.rotation.x = THREE.MathUtils.damp(this.jet.rotation.x, targetY * 0.16, 3, dt);
     this.speed = THREE.MathUtils.damp(this.speed, boosting ? this.boostSpeed : this.cruiseSpeed, 1.4, dt);
+    if (this.jet.userData.flames) this.jet.userData.flames.forEach((flame, index) => { flame.visible = boosting; flame.scale.y = boosting ? 1.25 + Math.sin(this.clock.elapsedTime * 28 + index) * .18 : .6; });
+    if (this.jet.userData.glow) this.jet.userData.glow.intensity = boosting ? 5.5 : 2.4;
     this.world.group.position.z += this.speed * dt * 0.12;
     if (this.world.group.position.z > 80) this.world.group.position.z = 0;
     if (k.Space) this.combat.fire(dt);
