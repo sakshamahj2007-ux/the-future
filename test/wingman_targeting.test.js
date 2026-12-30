@@ -123,3 +123,23 @@ test('wingman evasion is bounded and the threat scan ignores expired projectiles
   assert.equal(combat.findIncomingWingmanThreat(wingman), null);
   assert.equal(combat.calculateWingmanEvasion(wingman, { position: new THREE.Vector3(-1, 0, 0) }), 7.5);
 });
+
+test('NOVA guardian prioritises hostiles threatening the player', () => {
+  const combat = Object.create(Combat.prototype);
+  combat.game = { jet: { position: new THREE.Vector3(0, 0, 0) } };
+  const wingman = { role: 'guardian', group: { position: new THREE.Vector3(-10, 0, 0) } };
+  const threat = { hp: 3, group: { position: new THREE.Vector3(2, 0, -35) } };
+  const distant = { hp: 3, group: { position: new THREE.Vector3(-12, 0, -65) } };
+  combat.targets = [distant, threat];
+  assert.equal(combat.selectWingmanTarget(wingman), threat);
+});
+
+test('RAZOR hunter gives enemy leaders stronger engagement priority', () => {
+  const combat = Object.create(Combat.prototype);
+  combat.game = { jet: { position: new THREE.Vector3(0, 0, 0) } };
+  const wingman = { role: 'hunter', group: { position: new THREE.Vector3(0, 0, 0) } };
+  const drone = { hp: 3, group: { position: new THREE.Vector3(0, 0, -24) } };
+  const leader = { hp: 14, leaderId: 'silas-veyr', group: { position: new THREE.Vector3(0, 0, -42) } };
+  combat.targets = [drone, leader];
+  assert.equal(combat.selectWingmanTarget(wingman), leader);
+});
