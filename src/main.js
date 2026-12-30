@@ -1,0 +1,12 @@
+import './style.css';
+import { Game } from './core/Game.js';
+const game = new Game(document.querySelector('#game'));
+const menu = document.querySelector('#menu');
+const hud = document.querySelector('#hud');
+const pause = document.querySelector('#pause');
+document.querySelector('#launch').addEventListener('click',()=>{menu.classList.add('hidden');hud.classList.remove('hidden');game.start();});
+document.querySelector('#hangar').addEventListener('click',()=>document.querySelector('#brief').classList.remove('hidden'));
+document.querySelector('#close-brief').addEventListener('click',()=>document.querySelector('#brief').classList.add('hidden'));
+document.querySelector('#resume').addEventListener('click',()=>{game.resume();pause.classList.add('hidden');});
+window.addEventListener('game-pause',()=>pause.classList.remove('hidden'));
+window.addEventListener('game-resume',()=>pause.classList.add('hidden'));
