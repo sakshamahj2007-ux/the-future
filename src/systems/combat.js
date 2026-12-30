@@ -126,24 +126,73 @@ export class Combat {
 
   spawnDrone() {
     const group = new THREE.Group();
+    const archetypes = [
+      { id:'RAPTOR', hp:3, speed:17, fireRate:[1.7,3.0], color:0xb54e3d, emissive:0x3b1008, scale:1.0, style:'interceptor' },
+      { id:'VIPER', hp:2, speed:20, fireRate:[1.4,2.5], color:0x8d5bc4, emissive:0x281044, scale:.82, style:'agile' },
+      { id:'MARAUDER', hp:6, speed:9, fireRate:[1.5,2.6], color:0x657d8a, emissive:0x152a36, scale:1.35, style:'heavy' },
+      { id:'WRAITH', hp:3, speed:13, fireRate:[2.0,3.4], color:0x4d7181, emissive:0x102d39, scale:.95, style:'stealth' },
+      { id:'REAPER', hp:4, speed:16, fireRate:[1.1,2.0], color:0xa43e56, emissive:0x4c0c20, scale:1.08, style:'ace' }
+    ];
+    const archetype = archetypes[Math.floor(Math.random() * archetypes.length)];
     const mat = new THREE.MeshStandardMaterial({
-      color: 0xb54e3d, metalness: 0.7, roughness: 0.3,
-      emissive: 0x3b1008, emissiveIntensity: 1.1
+      color: archetype.color, metalness: .78, roughness: archetype.style === 'stealth' ? .18 : .3,
+      emissive: archetype.emissive, emissiveIntensity: 1.1
     });
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 1), mat);
+    const glowMat = new THREE.MeshBasicMaterial({ color: archetype.color });
+    const coreGeometry = archetype.style === 'heavy'
+      ? new THREE.BoxGeometry(2.0, 1.25, 2.8)
+      : archetype.style === 'stealth'
+        ? new THREE.TetrahedronGeometry(1.45, 0)
+        : new THREE.OctahedronGeometry(1.2, archetype.style === 'ace' ? 1 : 0);
+    const core = new THREE.Mesh(coreGeometry, mat);
+    core.scale.setScalar(archetype.scale);
     group.add(core);
+
+    // Each hostile class has a distinct silhouette rather than a recoloured shared drone.
+    if (archetype.style === 'interceptor' || archetype.style === 'ace') {
+      for (const side of [-1,1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.9 * archetype.scale,.16,.85),mat);
+        wing.position.set(side * 1.35 * archetype.scale,0,.15);
+        wing.rotation.z = side * -.12;
+        group.add(wing);
+        const engine = new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,.8,8),glowMat);
+        engine.rotation.x = Math.PI / 2; engine.position.set(side * .72 * archetype.scale,0,1.25 * archetype.scale); group.add(engine);
+      }
+    } else if (archetype.style === 'agile') {
+      for (const side of [-1,1]) {
+        const wing = new THREE.Mesh(new THREE.ConeGeometry(.5,2.5,4),mat);
+        wing.rotation.z = side * Math.PI / 2; wing.position.set(side * 1.15,0,.15); group.add(wing);
+      }
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35,.07,8,20),glowMat);
+      group.add(ring);
+    } else if (archetype.style === 'heavy') {
+      for (const side of [-1,1]) {
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(.75,.8,2.6),mat);
+        pod.position.set(side * 1.55,0,.15); group.add(pod);
+        const turret = new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,1.1,8),glowMat);
+        turret.rotation.x = Math.PI / 2; turret.position.set(side * 1.55,.55,-.5); group.add(turret);
+      }
+    } else {
+      const stealthWing = new THREE.Mesh(new THREE.ConeGeometry(1.5,3.8,4),mat);
+      stealthWing.rotation.x = Math.PI / 2; stealthWing.scale.set(1,.55,1); group.add(stealthWing);
+      const sensor = new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),glowMat);
+      sensor.position.set(0,.1,-1.0); group.add(sensor);
+    }
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.7, 0.08, 8, 20),
-      new THREE.MeshBasicMaterial({ color: 0xff7653 })
+      new THREE.TorusGeometry(1.7 * archetype.scale, .055, 8, 20),
+      glowMat
     );
-    group.add(ring);
-    group.position.set(
-      THREE.MathUtils.randFloat(-13, 13),
-      THREE.MathUtils.randFloat(-2, 10),
-      -180
-    );
+    if (archetype.style !== 'agile') group.add(ring);
+    group.position.set(THREE.MathUtils.randFloat(-13,13),THREE.MathUtils.randFloat(-2,10),-180);
     this.game.scene.add(group);
-    this.targets.push({ group, hp: 3, fire: THREE.MathUtils.randFloat(1.2, 3.2), phase: Math.random() * 6, maneuver: Math.random() * Math.PI * 2, maneuverTimer: THREE.MathUtils.randFloat(1.5, 3.5), strafeDir: Math.random() > .5 ? 1 : -1, evasion: 0, attackRun: Math.random() > .5 });
+    this.targets.push({
+      group, hp:archetype.hp, maxHp:archetype.hp, archetype,
+      fire:THREE.MathUtils.randFloat(...archetype.fireRate),
+      phase:Math.random()*6, maneuver:Math.random()*Math.PI*2,
+      maneuverTimer:THREE.MathUtils.randFloat(1.5,3.5),
+      strafeDir:Math.random()>.5?1:-1, evasion:0,
+      attackRun:Math.random()>.5
+    });
   }
 
   update(dt) {
@@ -197,23 +246,25 @@ export class Combat {
       target.evasion = Math.max(0, target.evasion - dt);
       const formationPhase = this.game.clock.elapsedTime * 1.15 + target.phase;
       const formationDrift = Math.sin(formationPhase) * 2.4;
-      const attackStrafe = Math.sin(this.game.clock.elapsedTime * 2.1 + target.maneuver) * (target.attackRun ? 5.5 : 2.8);
+      const agility = target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
+      const attackStrafe = Math.sin(this.game.clock.elapsedTime * (2.1 * agility) + target.maneuver) * (target.attackRun ? 5.5 * agility : 2.8 * agility);
       const evadeOffset = target.evasion > 0 ? target.strafeDir * 9 : 0;
       const desiredX = THREE.MathUtils.clamp(formationDrift + attackStrafe + evadeOffset, -15, 15);
       target.group.position.x = THREE.MathUtils.damp(target.group.position.x, desiredX, target.evasion > 0 ? 8 : 2.2, dt);
       target.group.position.y = THREE.MathUtils.damp(target.group.position.y, 3.5 + Math.sin(formationPhase * .8) * 3 + (target.evasion > 0 ? 2.5 : 0), 2.4, dt);
-      target.group.position.z += (target.attackRun ? 15.5 : 10.5) * dt;
-      target.group.rotation.y += dt * (target.evasion > 0 ? 4.2 : 1.7);
+      target.group.position.z += (target.attackRun ? 15.5 : 10.5) * (target.archetype?.speed || 1) / 15.5 * dt;
+      target.group.rotation.y += dt * (target.evasion > 0 ? 4.2 : 1.7) * agility;
       target.group.rotation.z = THREE.MathUtils.damp(target.group.rotation.z, -target.strafeDir * (target.evasion > 0 ? .55 : .2), 4, dt);
       target.fire -= dt;
       if (target.fire <= 0 && target.group.position.z < -20) {
-        target.fire = THREE.MathUtils.randFloat(1.8, 3.4);
+        target.fire = THREE.MathUtils.randFloat(...(target.archetype?.fireRate || [1.8,3.4]));
         const shot = new THREE.Mesh(
-          new THREE.SphereGeometry(0.22, 8, 6),
-          new THREE.MeshBasicMaterial({ color: 0xff694f })
+          new THREE.SphereGeometry(target.archetype?.style === 'heavy' ? .32 : .22, 8, 6),
+          new THREE.MeshBasicMaterial({ color: target.archetype?.color || 0xff694f })
         );
         shot.position.copy(target.group.position);
-        shot.userData.velocity = this.game.jet.position.clone().sub(shot.position).normalize().multiplyScalar(75);
+        shot.userData.velocity = this.game.jet.position.clone().sub(shot.position).normalize().multiplyScalar(target.archetype?.style === 'heavy' ? 62 : target.archetype?.style === 'ace' ? 88 : 75);
+        shot.userData.damage = target.archetype?.style === 'heavy' ? 12 : target.archetype?.style === 'ace' ? 9 : 7;
         this.game.scene.add(shot);
         this.enemyShots.push(shot);
       }
