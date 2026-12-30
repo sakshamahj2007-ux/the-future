@@ -57,5 +57,8 @@ export function pilotRank(experience = 0) {
     { name:'ACE PILOT', threshold:3000 },
     { name:'FRONTIER LEGEND', threshold:6000 }
   ];
-  return [...ranks].reverse().find(rank => experience >= rank.threshold) || ranks[0];
+  const index=[...ranks].reverse().findIndex(rank => experience >= rank.threshold);
+  const current=ranks[Math.max(0,ranks.length-1-index)];
+  const next=ranks[ranks.indexOf(current)+1] || null;
+  return { ...current, nextName:next?.name || 'MAX RANK', nextThreshold:next?.threshold ?? current.threshold, progress:next ? Math.min(100,Math.round(((experience-current.threshold)/(next.threshold-current.threshold))*100)) : 100 };
 }
