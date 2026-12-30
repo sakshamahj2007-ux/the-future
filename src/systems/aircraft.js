@@ -65,8 +65,17 @@ export function createJet(aircraftId = 'vanguard') {
     hardpoint.rotation.x = Math.PI / 2; hardpoint.position.set(side * (aircraftId === 'bulwark' ? 2.65 : 2.05), -.13, .25); g.add(hardpoint);
     const fin = new THREE.Mesh(new THREE.BoxGeometry(.13, aircraftId === 'bulwark' ? 1.1 : .78, aircraftId === 'phantom' ? 1.5 : 1.15), armour);
     fin.position.set(side * .5, .48, 1.35); fin.rotation.z = side * .12; g.add(fin);
+    const engineX = side * (aircraftId === 'bulwark' ? .62 : .43);
     const engine = new THREE.Mesh(new THREE.CylinderGeometry(.24, .34, .75, 14), edge);
-    engine.rotation.x = Math.PI / 2; engine.position.set(side * (aircraftId === 'bulwark' ? .62 : .43), -.12, 2.25); g.add(engine);
+    engine.rotation.x = Math.PI / 2; engine.position.set(engineX, -.12, 2.25); g.add(engine);
+    // Recessed turbine throat, machined nozzle lip and inner ignition core.
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(.205, .245, .2, 16), dark);
+    nozzle.rotation.x = Math.PI / 2; nozzle.position.set(engineX, -.12, 2.64); g.add(nozzle);
+    const nozzleLip = new THREE.Mesh(new THREE.TorusGeometry(.255, .045, 8, 18), armour);
+    nozzleLip.position.set(engineX, -.12, 2.67); g.add(nozzleLip);
+    const ignitionCore = new THREE.Mesh(new THREE.SphereGeometry(.145, 12, 8), new THREE.MeshBasicMaterial({ color: aircraft.color }));
+    ignitionCore.position.set(engineX, -.12, 2.69); g.add(ignitionCore);
+    g.userData.engineCores ||= []; g.userData.engineCores.push(ignitionCore);
     const flame = new THREE.Mesh(new THREE.ConeGeometry(.22, 1.5, 12), new THREE.MeshBasicMaterial({ color: aircraft.color, transparent: true, opacity: .72 }));
     flame.rotation.x = Math.PI / 2; flame.position.set(engine.position.x, -.12, 3.15); flame.scale.set(.65, .6, .65); g.add(flame);
     g.userData.flames ||= []; g.userData.flames.push(flame);
@@ -119,6 +128,33 @@ export function createJet(aircraftId = 'vanguard') {
     const dorsal = new THREE.Mesh(new THREE.BoxGeometry(.42,.18,2.2), armour);
     dorsal.position.set(0,.46,-.8); g.add(dorsal);
   }
+
+  // Flush service panels, heat vents and access seams break up the broad
+  // procedural surfaces so the airframes read as engineered machines.
+  const panelMaterial = new THREE.MeshStandardMaterial({ color: 0x718590, metalness: .72, roughness: .38 });
+  const seamMaterial = new THREE.MeshStandardMaterial({ color: 0x142832, metalness: .48, roughness: .55 });
+  for (const side of [-1, 1]) {
+    const wingPanel = new THREE.Mesh(new THREE.BoxGeometry(1.05, .035, .58), panelMaterial);
+    wingPanel.position.set(side * 2.15, .015, .52);
+    wingPanel.rotation.y = side * -.12;
+    g.add(wingPanel);
+    const panelSeam = new THREE.Mesh(new THREE.BoxGeometry(.035, .045, .62), seamMaterial);
+    panelSeam.position.set(side * 2.15, .038, .52);
+    panelSeam.rotation.y = side * -.12;
+    g.add(panelSeam);
+    for (let vent = 0; vent < 3; vent++) {
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(.055, .035, .28), seamMaterial);
+      intake.position.set(side * .53, .12, -.65 + vent * .22);
+      intake.rotation.y = side * -.18;
+      g.add(intake);
+    }
+    const serviceLatch = new THREE.Mesh(new THREE.BoxGeometry(.22, .045, .12), edge);
+    serviceLatch.position.set(side * .72, .055, -.05);
+    g.add(serviceLatch);
+  }
+  const dorsalSpine = new THREE.Mesh(new THREE.BoxGeometry(.12, .055, 1.15), panelMaterial);
+  dorsalSpine.position.set(0, .47, .72);
+  g.add(dorsalSpine);
 
   const canopy = new THREE.Mesh(new THREE.SphereGeometry(.55, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass);
   canopy.scale.set(1, 1.1, 2); canopy.position.set(0, .48, -1.7); g.add(canopy);
