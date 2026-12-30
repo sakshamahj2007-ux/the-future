@@ -146,6 +146,11 @@ export function buildHeadquarters(scene) {
       const boot=new THREE.Mesh(new THREE.BoxGeometry(.38,.55,.65),new THREE.MeshStandardMaterial({color:0x101b24}));
       boot.position.set(side*.25,.28,0); person.add(boot);
     }
+    const skinTones=[0xc58f70,0x9f6d52,0xe0b08a,0x76513f,0xd49b78,0xb77d60];
+    const hairTones=[0x202630,0x3b2b25,0x77716a,0x17191e,0x5a4033];
+    const identity=crew.length;
+    head.material.color.setHex(skinTones[identity%skinTones.length]);
+    hair.material.color.setHex(hairTones[(identity*3)%hairTones.length]);
     person.position.set(x,0,z);
     const dialogue = {
       'Commander Darius Kane':'Keep the fleet ready. The Dominion is probing every corridor we hold.',
@@ -157,8 +162,22 @@ export function buildHeadquarters(scene) {
       'Nyra Voss':'You take the dangerous route every time, ROOK. Just make sure I am there to cover you.',
       'Riven Cross':'The Frontier is bigger than one pilot. We need every region standing together.',
       'Lyra Senn':'I am hearing a pattern beneath the Dominion transmissions. It is almost as if something is answering them.',
+      'Petra Solenne':'Navigation has plotted three safe corridors. The fourth is faster, but I would not send a trainee through it.',
+      'Ivo Renn':'Comms are clean on the internal net. If you hear a second voice under the carrier signal, report it to intelligence.',
+      'Sable Marr':'Security checks every access point. A warship this large is a city, and cities need watchkeepers.',
+      'Tomas Reed':'I tune the cannon assemblies by hand. Bring me a clean weapons report and I can improve your next sortie.',
+      'Nera Quill':'Deck crews are turning aircraft around as fast as safety allows. Do not cross a launch lane without clearance.',
+      'Pavel Orin':'Ordnance is accounted for. Missiles, flares and service equipment are logged before every launch.',
+      'Amari Venn':'Reactor output is stable, but the port-side regulator keeps drifting. I am watching it.',
+      'Edda Marr':'Damage control teams are staged near the lift shafts. We can seal a breach quickly if we know where it is.',
+      'Suri Ansel':'Quartermaster stores are open. Every squadron gets what it needs, but nothing leaves without a record.',
+      'Callum Vey':'I carry dispatches between decks. The fastest route is not always the one with the fewest locked doors.',
+      'Ren Ito':'Flight training is not about looking fearless. It is about making the right correction before fear gets a vote.',
+      'Rylan Knox':'I am cross-checking Dominion patrol reports against civilian traffic. Their gaps are starting to look deliberate.',
+      'Juno Ardent':'There is a repeating pulse in the noise floor. It is too regular to be weather interference.',
+      'Olek Varga':'Recon crews have marked a new approach through the canyon. I would keep it off the public flight charts.',
     };
-    person.userData={name,role,patrol,originX:x,phase:crew.length*1.7,dialogue:dialogue[name]||'The crew is holding steady. We are ready for the next operation.'};
+    person.userData={name,role,patrol,originX:x,originZ:z,phase:crew.length*1.7,schedule:'ON DUTY',dialogue:dialogue[name]||'The crew is holding steady. We are ready for the next operation.'};
     room.add(person); crew.push(person);
   }
   addCrew('bridge','Commander Darius Kane','AEGIS COMMANDER','commander',-9,-5,2.5);
@@ -171,6 +190,21 @@ export function buildHeadquarters(scene) {
   addCrew('quarters','Riven Cross','AEGIS ACE // ROOK','pilot',10,8,2.4);
   addCrew('operations','Lyra Senn','ELECTRONIC WARFARE','intelligence',-12,8,2.2);
   addCrew('operations','Elara Quinn','STRATEGIC INTELLIGENCE','intelligence',12,7,1.7);
+  addCrew('bridge','Petra Solenne','NAVIGATION / FLIGHT ROUTING','commander',-15,9,2.2);
+  addCrew('bridge','Ivo Renn','COMMUNICATIONS CONTROLLER','intelligence',15,9,2.4);
+  addCrew('bridge','Sable Marr','FLAGSHIP SECURITY CHIEF','commander',0,-10,1.8);
+  addCrew('hangar','Tomas Reed','WEAPONS SYSTEMS TECHNICIAN','engineer',-5,7,2.7);
+  addCrew('hangar','Nera Quill','FLIGHT DECK CONTROLLER','pilot',5,-9,3.1);
+  addCrew('hangar','Pavel Orin','ORDNANCE QUARTERMASTER','engineer',17,5,1.9);
+  addCrew('engineering','Amari Venn','REACTOR MAINTENANCE LEAD','engineer',0,9,2.5);
+  addCrew('engineering','Edda Marr','DAMAGE CONTROL OFFICER','commander',15,8,1.8);
+  addCrew('engineering','Bram Holt','PROPULSION SPECIALIST','engineer',-16,-8,2.3);
+  addCrew('quarters','Suri Ansel','SQUADRON QUARTERMASTER','medic',0,10,2.1);
+  addCrew('quarters','Callum Vey','DECK DISPATCH RUNNER','pilot',-16,7,3.2);
+  addCrew('quarters','Ren Ito','FLIGHT INSTRUCTOR','commander',15,-8,2.4);
+  addCrew('operations','Rylan Knox','DOMINION ORDER-OF-BATTLE ANALYST','intelligence',0,9,2.6);
+  addCrew('operations','Juno Ardent','SIGNALS ANALYST','intelligence',15,-8,2.1);
+  addCrew('operations','Olek Varga','FRONTIER RECON COORDINATOR','pilot',-16,-8,2.8);
 
   const consoles=[];
   function addConsole(roomId,label,kind,x,z){
@@ -193,6 +227,7 @@ export function buildHeadquarters(scene) {
     showExterior(){ Object.values(rooms).forEach(room=>room.visible=false); root.visible=true; },
     findNearbyCrew(position, maxDistance=4){ let nearest=null, distance=maxDistance; for(const person of crew){ if(!person.parent?.visible) continue; const d=person.position.distanceTo(position); if(d<distance){nearest=person;distance=d;} } return nearest; },
     findNearbyConsole(position, maxDistance=4.5){ let nearest=null, distance=maxDistance; for(const station of consoles){ if(!station.parent?.visible) continue; const d=station.position.distanceTo(position); if(d<distance){nearest=station;distance=d;} } return nearest; },
-    update(dt){ root.rotation.y += dt*.025; root.position.y = Math.sin(performance.now()*.00035)*.65; for(const person of crew){ const p=person.userData; if(!p.patrol) continue; person.position.x=p.originX+Math.sin(performance.now()*.00035+p.phase)*p.patrol; person.rotation.y=Math.cos(performance.now()*.00035+p.phase)>.0?0:Math.PI; } }
+    update(dt){ root.rotation.y += dt*.025; root.position.y = Math.sin(performance.now()*.00035)*.65; const now=performance.now()*.001; for(const person of crew){ const p=person.userData; const cycle=(now+p.phase*2)%90; const transit=cycle>=55&&cycle<72; const resting=cycle>=72; p.schedule=resting?'STAND-BY':transit?'IN TRANSIT':'ON DUTY'; const pace=resting?.12:transit?.48:.3; person.position.x=p.originX+Math.sin(now*pace+p.phase)*p.patrol*(resting?.12:1); person.position.z=p.originZ+(transit?Math.sin(now*.38+p.phase)*Math.min(1.4,p.patrol*.4):Math.sin(now*.2+p.phase)*.18); person.position.y=resting?Math.sin(now*1.4+p.phase)*.035:Math.abs(Math.sin(now*2.2+p.phase))*.025; person.rotation.y=Math.cos(now*pace+p.phase)>.0?0:Math.PI; } },
+    getCrewRoster(){ return crew.map(person=>({name:person.userData.name,role:person.userData.role,room:person.parent?.name||'UNKNOWN'})); }
   };
 }
