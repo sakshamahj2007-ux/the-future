@@ -639,6 +639,15 @@ export class Combat {
     this.effects = this.effects.filter(effect => !effect.dead);
     if (this.game.running && !this.wingmenSpawned) this.spawnWingmen();
     for (const wingman of this.wingmen) {
+      if (!wingman.active) {
+        wingman.respawnTimer = Math.max(0, wingman.respawnTimer - dt);
+        if (wingman.respawnTimer > 0) continue;
+        wingman.active = true;
+        wingman.hp = 3;
+        wingman.group.visible = true;
+        const warning = document.querySelector('#warning');
+        if (warning) warning.textContent = wingman.callsign + ' // RESERVE AIRCRAFT REJOINING FORMATION';
+      }
       const p=this.game.jet.position;
       const t=this.game.clock.elapsedTime+wingman.phase;
       const desired=new THREE.Vector3(p.x+wingman.side*(wingman.offset+Math.sin(t*.8)*1.2),p.y+Math.sin(t*1.4)*.55,p.z+5.5+Math.cos(t)*.6);
@@ -1045,7 +1054,11 @@ export class Combat {
 
     for (const shot of this.enemyShots) {
       shot.position.addScaledVector(shot.userData.velocity, dt);
-      if (shot.position.distanceTo(this.game.jet.position) < 1.7) {
+      const wingmanHit = this.wingmen.find(wingman => wingman.active && shot.position.distanceTo(wingman.group.position) < 1.8);
+      if (wingmanHit) {
+        this.damageWingman(wingmanHit, Math.max(1, Math.ceil((shot.userData.damage || 7) / 10)));
+        shot.userData.dead = true;
+      } else if (shot.position.distanceTo(this.game.jet.position) < 1.7) {
         this.game.damage(shot.userData.damage || 7);
         shot.userData.dead = true;
       } else if (shot.position.z > 24) {
