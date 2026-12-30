@@ -101,6 +101,7 @@ export class Game {
   }
 
   resetSortie() {
+    this.running = false;
     this.paused = false;
     this.health = this.maxHealth;
     this.boost = 100;
