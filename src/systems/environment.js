@@ -5,6 +5,44 @@ function seeded(seed) {
   return () => { value = (value * 1664525 + 1013904223) >>> 0; return value / 4294967296; };
 }
 
+function createCanyonTextures() {
+  const size = 128;
+  const colorData = new Uint8Array(size * size * 4);
+  const roughData = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const index = (y * size + x) * 4;
+      const grain = Math.sin(x * 1.71 + y * .83) * 8 + Math.sin(x * .31 - y * 1.37) * 6;
+      const strata = Math.sin(y * .39 + Math.sin(x * .11) * 1.8) * 13;
+      const fleck = ((x * 37 + y * 19) % 17) - 8;
+      const value = 112 + grain + strata + fleck;
+      colorData[index] = THREE.MathUtils.clamp(value * 1.08, 0, 255);
+      colorData[index + 1] = THREE.MathUtils.clamp(value * .91, 0, 255);
+      colorData[index + 2] = THREE.MathUtils.clamp(value * .76, 0, 255);
+      colorData[index + 3] = 255;
+      const rough = 188 + Math.sin(x * .23) * 22 + Math.sin(y * .51 + x * .13) * 18;
+      roughData[index] = roughData[index + 1] = roughData[index + 2] = THREE.MathUtils.clamp(rough, 0, 255);
+      roughData[index + 3] = 255;
+    }
+  }
+  const color = new THREE.DataTexture(colorData, size, size, THREE.RGBAFormat);
+  color.colorSpace = THREE.SRGBColorSpace;
+  color.wrapS = color.wrapT = THREE.RepeatWrapping;
+  color.repeat.set(5, 8);
+  color.generateMipmaps = true;
+  color.minFilter = THREE.LinearMipmapLinearFilter;
+  color.magFilter = THREE.LinearFilter;
+  color.needsUpdate = true;
+  const roughness = new THREE.DataTexture(roughData, size, size, THREE.RGBAFormat);
+  roughness.wrapS = roughness.wrapT = THREE.RepeatWrapping;
+  roughness.repeat.set(5, 8);
+  roughness.generateMipmaps = true;
+  roughness.minFilter = THREE.LinearMipmapLinearFilter;
+  roughness.magFilter = THREE.LinearFilter;
+  roughness.needsUpdate = true;
+  return { color, roughness };
+}
+
 function buildWall(side, random, materials) {
   const segments = 92;
   const rows = 9;
@@ -23,7 +61,7 @@ function buildWall(side, random, materials) {
       const rough = (Math.sin(j * .71 + i * 2.4) + Math.sin(j * .21 - i * 1.7)) * 1.35;
       const x = base + side * (t * (8 + rough) + Math.sin(t * 7 + j * .3) * 1.7);
       const y = -10 + t * crest + Math.sin(j * .31 + t * 8) * (1.2 + t * 2.5);
-      positions.push(x, y, z);
+      positions.push(x, y, z);\n      uvs.push(j / 15, t * 3.2);
       const shade = THREE.MathUtils.clamp(.68 + t * .25 + Math.sin(j * .23 + i) * .09, .38, 1);
       colors.push(shade * (side < 0 ? .82 : 1), shade * (side < 0 ? .91 : .83), shade * (side < 0 ? .88 : .72));
       if (j < segments && i < rows) {
@@ -35,7 +73,7 @@ function buildWall(side, random, materials) {
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));\n  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const wall = new THREE.Mesh(geometry, materials.wall);
@@ -47,14 +85,16 @@ export function buildCanyon(scene) {
   const random = seeded(731942);
   const group = new THREE.Group();
   scene.add(group);
+  const rockTextures = createCanyonTextures();
   const wallMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff, vertexColors: true, roughness: .94, metalness: .015,
+    color: 0xffffff, map: rockTextures.color, roughnessMap: rockTextures.roughness,
+    bumpMap: rockTextures.color, bumpScale: .11, vertexColors: true, roughness: .94, metalness: .015,
     flatShading: false
   });
   const strataMaterials = [
-    new THREE.MeshStandardMaterial({ color: 0x766657, roughness: .96 }),
-    new THREE.MeshStandardMaterial({ color: 0x4b5551, roughness: .98 }),
-    new THREE.MeshStandardMaterial({ color: 0x9b8065, roughness: .94 })
+    new THREE.MeshStandardMaterial({ color: 0x766657, map: rockTextures.color, bumpMap: rockTextures.color, bumpScale: .08, roughness: .96 }),
+    new THREE.MeshStandardMaterial({ color: 0x4b5551, map: rockTextures.color, bumpMap: rockTextures.color, bumpScale: .1, roughness: .98 }),
+    new THREE.MeshStandardMaterial({ color: 0x9b8065, map: rockTextures.color, bumpMap: rockTextures.color, bumpScale: .07, roughness: .94 })
   ];
   const materials = { wall: wallMaterial };
   group.add(buildWall(-1, random, materials), buildWall(1, random, materials));
@@ -76,9 +116,9 @@ export function buildCanyon(scene) {
 
   // Talus fans and fractured boulders create a readable transition from wall to river.
   const rockMaterials = [
-    new THREE.MeshStandardMaterial({ color: 0x62594f, roughness: .98 }),
-    new THREE.MeshStandardMaterial({ color: 0x82705c, roughness: .96 }),
-    new THREE.MeshStandardMaterial({ color: 0x3c4948, roughness: .98 })
+    new THREE.MeshStandardMaterial({ color: 0x62594f, map: rockTextures.color, roughnessMap: rockTextures.roughness, roughness: .98 }),
+    new THREE.MeshStandardMaterial({ color: 0x82705c, map: rockTextures.color, roughnessMap: rockTextures.roughness, roughness: .96 }),
+    new THREE.MeshStandardMaterial({ color: 0x3c4948, map: rockTextures.color, roughnessMap: rockTextures.roughness, roughness: .98 })
   ];
   const rockGeometry = new THREE.IcosahedronGeometry(1, 1);
   const dummy = new THREE.Object3D();
