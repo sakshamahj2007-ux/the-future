@@ -6,6 +6,7 @@ import { Combat } from '../systems/combat.js';
 import { FrontierSystems } from '../systems/frontier.js';
 import { Campaign } from '../systems/campaign.js';
 import { RadioDialogue } from '../systems/dialogue.js';
+import { RelationshipSystem } from '../systems/relationships.js';
 import { loadProgression, saveProgression } from '../systems/progression.js';
 import { buildHeadquarters } from '../systems/headquarters.js';
 
@@ -70,6 +71,7 @@ export class Game {
     this.frontier = new FrontierSystems(this);
     this.campaign = new Campaign(this);
     this.dialogue = new RadioDialogue();
+    this.relationships = new RelationshipSystem();
     this.headquarters = buildHeadquarters(this.scene);
     this.headquarters.group.visible = false;
     this.inHeadquarters = false;
@@ -176,6 +178,14 @@ export class Game {
           record.meetings+=1;
           record.trust=Math.min(5,record.trust+1);
           record.lastTalkAt=now;
+          const relationshipIds = {
+            'Commander Darius Kane':'darius-kane',
+            'Elara Quinn':'elara-quinn',
+            'Nyra Voss':'nyra-voss',
+            'Razor Wing':'razor-wing'
+          };
+          const relationshipId = relationshipIds[key];
+          if (relationshipId) this.relationships.recordChoice('hq-meeting-'+relationshipId+'-'+record.meetings, relationshipId, 1, 'met-'+relationshipId);
           if(!record.flags.includes('MET')) record.flags.push('MET');
           if(record.meetings>=2&&!record.flags.includes('RECOGNISED')) record.flags.push('RECOGNISED');
           if(record.meetings>=4&&!record.flags.includes('TRUSTED')) record.flags.push('TRUSTED');
@@ -191,7 +201,16 @@ export class Game {
           'Dr Adrian Sol':'The ECLIPSE core reacted to the last flight telemetry. I need more data before I can explain why.'
         };
         const line=record.meetings===1?person.userData.dialogue:(followUps[key]||'Good to see you again. The deck is holding, and the crew knows you are making time to listen.');
-        const standing=record.trust>=4?'TRUSTED CONTACT':record.trust>=2?'RECOGNISED':'NEW CONTACT';
+        const relationshipIds = {
+          'Commander Darius Kane':'darius-kane',
+          'Elara Quinn':'elara-quinn',
+          'Nyra Voss':'nyra-voss',
+          'Razor Wing':'razor-wing'
+        };
+        const relationshipId = relationshipIds[key];
+        const standing = relationshipId
+          ? this.relationships.getRelationshipStage(relationshipId)+' CONTACT'
+          : record.trust>=4?'TRUSTED CONTACT':record.trust>=2?'RECOGNISED':'NEW CONTACT';
         if(panel) panel.textContent=key+' // '+person.userData.role+' // '+person.userData.schedule+' — “'+line+'” // RELATIONSHIP: '+standing+' · VISITS '+record.meetings;
       } else if(panel) {
         panel.textContent=station ? station.userData.label+' — '+consoleReports[station.userData.kind] : 'NO INTERACTION IN RANGE // Move closer to a crew member or glowing terminal.';
