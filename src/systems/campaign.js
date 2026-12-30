@@ -4,7 +4,7 @@ export class Campaign {
   constructor(game) {
     this.game = game;
     this.missions = [
-      { id: '01', title: 'SHATTERED HORIZON', brief: 'Clear the hostile drone screen and secure the canyon approach.', target: 6 },
+      { id: '01', title: 'SHATTERED HORIZON', brief: 'Destroy six hostile targets and eliminate REAPER and CROW VECTOR to secure the canyon approach.', target: 6 },
       { id: '02', title: 'IRON WRAITH', brief: 'Destroy all five exposed cores on the capital airship.', target: 1 },
       { id: '03', title: 'LAST LIGHT', brief: 'Escort the civilian evacuation transport to the extraction gate.', target: 1 }
     ];
@@ -30,7 +30,7 @@ export class Campaign {
     this.startedAt = this.game.clock.elapsedTime;
     this.ended = false;
     this.kills = 0;
-    this.render('MISSION 01 // DESTROY 6 HOSTILES · INTERCEPT CROW VECTOR');
+    this.render('MISSION 01 // DESTROY 6 HOSTILES · ELIMINATE REAPER + CROW VECTOR');
   }
 
   render(message) {
@@ -53,7 +53,7 @@ export class Campaign {
     const crowAlive = this.game.combat.targets.some(enemy => enemy.leaderId === 'lucan-threx' && enemy.hp > 0);
     const leadersCleared = this.game.combat.namedAceSpawned && !reaperAlive && this.game.combat.crowEncounterStarted && !crowAlive;
     if (this.progress >= target && !leadersCleared) {
-      this.render('MISSION 01 // HOSTILE SCREEN CLEARED · ELIMINATE REAPER + CROW VECTOR');
+      this.render('MISSION 01 // SIX HOSTILES CLEARED · ELIMINATE REAPER + CROW VECTOR');
       return;
     }
     this.render('MISSION 01 // HOSTILES DESTROYED ' + Math.min(this.progress, target) + ' / ' + target);
