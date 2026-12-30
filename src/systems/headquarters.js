@@ -147,7 +147,18 @@ export function buildHeadquarters(scene) {
       boot.position.set(side*.25,.28,0); person.add(boot);
     }
     person.position.set(x,0,z);
-    person.userData={name,role,patrol,originX:x,phase:crew.length*1.7};
+    const dialogue = {
+      'Commander Darius Kane':'Keep the fleet ready. The Dominion is probing every corridor we hold.',
+      'Elara Quinn':'Our intelligence picture is incomplete. I am tracking a signal moving between regional command sites.',
+      'Finn Calder':'Your airframe is holding together. Bring it back in one piece and I can keep it flying.',
+      'Jace Rowan':'I have studied your flight recordings, ROOK. I am trying to learn how you stay calm under fire.',
+      'Dr Adrian Sol':'ECLIPSE is more than an experimental fighter. Its adaptive core is still revealing what it can do.',
+      'Mara Ellison':'Remember, pilot: a successful sortie means bringing the squadron home, not just winning the engagement.',
+      'Nyra Voss':'You take the dangerous route every time, ROOK. Just make sure I am there to cover you.',
+      'Riven Cross':'The Frontier is bigger than one pilot. We need every region standing together.',
+      'Lyra Senn':'I am hearing a pattern beneath the Dominion transmissions. It is almost as if something is answering them.',
+    };
+    person.userData={name,role,patrol,originX:x,phase:crew.length*1.7,dialogue:dialogue[name]||'The crew is holding steady. We are ready for the next operation.'};
     room.add(person); crew.push(person);
   }
   addCrew('bridge','Commander Darius Kane','AEGIS COMMANDER','commander',-9,-5,2.5);
