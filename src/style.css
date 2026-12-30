@@ -140,7 +140,8 @@
 /* Touch-first flight controls: visible only on coarse-pointer devices */
 #mobile-flight-controls{display:none}
 @media (pointer:coarse) and (max-width:1100px){
-  #mobile-flight-controls{display:flex;position:fixed;z-index:20;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;padding:0 14px;gap:10px;pointer-events:none;touch-action:none}
+  #mobile-flight-controls{display:none;position:fixed;z-index:20;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;padding:0 14px;gap:10px;pointer-events:none;touch-action:none}
+  #mobile-flight-controls.active{display:flex}
   .mobile-movement,.mobile-actions{display:grid;gap:7px;pointer-events:auto;touch-action:none}
   .mobile-movement{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px)}
   .mobile-movement .mobile-control:nth-child(1){grid-column:1;grid-row:2}
