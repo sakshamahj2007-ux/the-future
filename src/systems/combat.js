@@ -236,6 +236,13 @@ export class Combat {
     });
   }
 
+  spawnCampaignReinforcements(leaderIds = []) {
+    for (const leaderId of leaderIds) {
+      if (leaderId === 'silas-veyr') this.spawnNamedAce(true);
+      else this.spawnLeaderCraft(leaderId);
+    }
+  }
+
   spawnNamedAce(force = false) {
     if (this.namedAceSpawned && !force) return;
     this.namedAceSpawned = true;
@@ -977,10 +984,7 @@ export class Combat {
         this.spawnLeaderCraft('kael-draven');
         this.spawnLeaderCraft('torvan-kreel');
         this.torvanEncounterStarted = true;
-        for (const survivor of this.game.campaign.getMissionTwoReinforcements()) {
-          if (survivor === 'silas-veyr') this.spawnNamedAce(true);
-          else this.spawnLeaderCraft(survivor);
-        }
+        this.spawnCampaignReinforcements(this.game.campaign.getMissionTwoReinforcements());
       }
     }
     if (this.boss) {
