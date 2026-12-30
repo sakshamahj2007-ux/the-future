@@ -17,8 +17,8 @@ export class Game {
   constructor(canvas) {
     this.canvas = canvas;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x8eafb8);
-    this.scene.fog = new THREE.FogExp2(0x8eafb8, 0.009);
+    this.scene.background = new THREE.Color(0x657d86);
+    this.scene.fog = new THREE.FogExp2(0x71858a, 0.0028);
     this.camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 1600);
     this.camera.position.set(0, 5, 15);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -30,7 +30,7 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.info.autoReset = true;
     this.clock = new THREE.Clock();
@@ -71,8 +71,8 @@ export class Game {
     this.boost = 100;
     this.cameraMode = 0;
     this.hitShake = 0;
-    this.scene.add(new THREE.HemisphereLight(0xb9e5f1, 0x18242b, 2.0));
-    const sun = new THREE.DirectionalLight(0xffe4c2, 3.1);
+    this.scene.add(new THREE.HemisphereLight(0xc6d9df, 0x1b2425, 1.35));\n    const canyonFill = new THREE.DirectionalLight(0x8bb7c0, 0.72);\n    canyonFill.position.set(90, 42, -160);\n    this.scene.add(canyonFill);
+    const sun = new THREE.DirectionalLight(0xffd2a0, 2.65);
     sun.position.set(-80, 130, 40);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
