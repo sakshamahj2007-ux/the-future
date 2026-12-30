@@ -1,5 +1,6 @@
 import './style.css';
 import { Game } from './core/Game.js';
+import { CHARACTERS, FACTIONS } from './systems/characters.js';
 import { AIRCRAFT, createJet } from './systems/aircraft.js';
 import { UPGRADE_DEFINITIONS, nextUpgradeCost, saveProgression } from './systems/progression.js';
 
@@ -25,6 +26,41 @@ function selectAircraft(id) {
 }
 document.querySelectorAll('.aircraft-card').forEach(card => card.addEventListener('click', () => selectAircraft(card.dataset.aircraft)));
 selectAircraft(game.selectedAircraftId);
+
+function renderCharacterDossier() {
+  const root = document.querySelector('#character-dossier');
+  if (!root) return;
+  const groups = [
+    { title:'AEGIS FLIGHT PERSONNEL', faction:FACTIONS.AEGIS, ids:['riven-cross','nyra-voss','kade-mercer','darius-kane','elara-quinn','adrian-sol'] },
+    { title:'KNOWN DOMINION ACES', faction:FACTIONS.DOMINION, ids:['kael-draven','silas-veyr','seren-valk','vexa-rhyne','helena-frost'] }
+  ];
+  root.replaceChildren();
+  for (const group of groups) {
+    const section = document.createElement('section');
+    section.className = 'dossier-group';
+    const heading = document.createElement('h3');
+    heading.textContent = group.title;
+    section.append(heading);
+    const grid = document.createElement('div');
+    grid.className = 'dossier-grid';
+    for (const id of group.ids) {
+      const person = CHARACTERS.find(entry => entry.id === id);
+      if (!person) continue;
+      const card = document.createElement('article');
+      card.className = 'dossier-card';
+      const name = document.createElement('b');
+      name.textContent = person.name;
+      const callsign = document.createElement('span');
+      callsign.textContent = person.callsign;
+      const role = document.createElement('small');
+      role.textContent = person.role;
+      card.append(name, callsign, role);
+      grid.append(card);
+    }
+    section.append(grid);
+    root.append(section);
+  }
+}
 
 function renderProgression() {
   const balance = document.querySelector('#credit-balance');
