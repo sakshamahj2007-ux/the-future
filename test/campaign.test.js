@@ -145,3 +145,32 @@ test('Mission 1 objective HUD reports live takedown and ace states', () => {
   assert.match(objective.textContent, /REAPER DEFEATED/);
   assert.match(objective.textContent, /CROW VECTOR DEFEATED/);
 });
+
+test('all leader defeat sources record leaderId-only encounters', () => {
+  const recorded = [];
+  const combat = Object.create(Combat.prototype);
+  combat.game = { campaign: { onLeaderDefeated: target => recorded.push(target.leaderId) } };
+  const leader = { leaderId:'lucan-threx', hp:0 };
+  assert.equal(combat.recordLeaderDefeat(leader), true);
+  assert.deepEqual(recorded, ['lucan-threx']);
+  assert.equal(combat.recordLeaderDefeat({ hp:0 }), false);
+  assert.deepEqual(recorded, ['lucan-threx']);
+});
+
+test('defeating an escaped leader replaces its escape with a defeat record', () => {
+  globalThis.document = { querySelector: () => null };
+  const game = {
+    scene: { remove() {} }, clock: { elapsedTime: 0 },
+    aircraft: { name: 'VANGUARD' }, combat: { targets: [], totalKills:0, score:0 },
+    awardMission() {}
+  };
+  const campaign = new Campaign(game);
+  game.campaign = campaign;
+  campaign.start();
+  campaign.failLeaderEscape({ leaderId:'lucan-threx', leaderName:'Lucan Threx' });
+  const combat = Object.create(Combat.prototype);
+  combat.game = game;
+  combat.recordLeaderDefeat({ leaderId:'lucan-threx', hp:0 });
+  assert.deepEqual(campaign.consequences.escapedLeaders, []);
+  assert.deepEqual(campaign.consequences.defeatedLeaders, ['lucan-threx']);
+});
