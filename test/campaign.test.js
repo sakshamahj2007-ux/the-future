@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Campaign } from '../src/systems/campaign.js';
+import { Combat } from '../src/systems/combat.js';
 
 test('Mission 1 cannot advance until the REAPER and CROW ace encounters are cleared', () => {
   globalThis.document = { querySelector: () => null };
@@ -41,4 +42,25 @@ test('Mission 1 cannot advance until the REAPER and CROW ace encounters are clea
 
   assert.equal(campaign.index, 1, 'Mission 2 should begin after the required takedowns and both ace defeats');
   assert.deepEqual(awards, [['drones', 150]]);
+});
+
+test('CROW VECTOR spawns only after REAPER is defeated and Mission 1 has enough progress', () => {
+  const combat = Object.create(Combat.prototype);
+  const reaper = { namedAce: { callsign: 'REAPER' }, hp: 14 };
+  const spawned = [];
+  combat.game = { campaign: { index: 0, progress: 4 } };
+  combat.targets = [reaper];
+  combat.namedAceSpawned = true;
+  combat.crowEncounterStarted = false;
+  combat.spawnLeaderCraft = id => spawned.push(id);
+
+  combat.updateMissionOneLeaderEncounters();
+  assert.deepEqual(spawned, [], 'CROW must not appear while REAPER is still alive');
+
+  reaper.hp = 0;
+  combat.updateMissionOneLeaderEncounters();
+  assert.deepEqual(spawned, ['lucan-threx']);
+
+  combat.updateMissionOneLeaderEncounters();
+  assert.deepEqual(spawned, ['lucan-threx'], 'CROW must only spawn once');
 });
