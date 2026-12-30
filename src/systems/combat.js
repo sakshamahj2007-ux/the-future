@@ -101,7 +101,7 @@ export class Combat {
       }
       for (const target of this.targets) {
         if (target.hp > 0 && shot.position.distanceTo(target.group.position) < 2.3) {
-          target.hp--;
+          target.hp -= 1 + this.game.weaponLevel;
           shot.userData.dead = true;
           this.game.scene.remove(shot);
           if (target.hp <= 0) {
@@ -121,7 +121,7 @@ export class Combat {
             this.game.scene.remove(shot);
             if (point.userData.hp <= 0) {
               point.visible = false;
-              this.bossHp -= 5;
+              this.bossHp -= 1 + this.game.weaponLevel;
               document.querySelector('#objective').textContent = 'BOSS WEAKPOINT DESTROYED';
               if (this.bossHp <= 0) this.destroyBoss();
             }
@@ -196,7 +196,7 @@ export class Combat {
         })
       );
       point.position.set(-6 + i * 3, 0, -13.8);
-      point.userData.hp = 1;
+      point.userData.hp = 1 + this.game.weaponLevel;
       b.add(point);
       weakpoints.push(point);
     }
@@ -204,7 +204,7 @@ export class Combat {
     b.position.set(0, 8, -220);
     this.game.scene.add(b);
     this.boss = b;
-    this.bossHp = this.bossMaxHp = 25;
+    this.bossHp = this.bossMaxHp = 5 * (1 + this.game.weaponLevel);
     document.querySelector('#objective').textContent = 'BOSS // DESTROY ALL FIVE CORE NODES';
     document.querySelector('#warning').textContent = 'HOSTILE CAPITAL AIRSHIP // TARGET ITS RED CORES';
   }
