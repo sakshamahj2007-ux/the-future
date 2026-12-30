@@ -41,6 +41,10 @@ export class Campaign {
     return this.consequences.escapedLeaders.filter(id => id === 'silas-veyr' || id === 'lucan-threx');
   }
 
+  getMissionThreeReinforcements() {
+    return [...this.consequences.escapedLeaders];
+  }
+
   start() {
     this.reset();
     this.startedAt = this.game.clock.elapsedTime;
@@ -83,14 +87,15 @@ export class Campaign {
   }
 
   failLeaderEscape(target) {
-    if (this.complete || this.index !== 0) return;
-    const callsign = target.namedAce?.callsign || (target.leaderId === 'lucan-threx' ? 'CROW VECTOR' : null);
-    if (!callsign) return;
-    if (!this.consequences.escapedLeaders.includes(target.leaderId || 'silas-veyr')) this.consequences.escapedLeaders.push(target.leaderId || 'silas-veyr');
-    this.consequences.missionOutcomes['01'] = 'LEADER_ESCAPED';
+    if (this.complete) return;
+    const leaderId = target.leaderId || (target.namedAce?.callsign === 'REAPER' ? 'silas-veyr' : null);
+    const callsign = target.namedAce?.callsign || target.leaderName || (leaderId === 'lucan-threx' ? 'CROW VECTOR' : null);
+    if (!leaderId || !callsign) return;
+    if (!this.consequences.escapedLeaders.includes(leaderId)) this.consequences.escapedLeaders.push(leaderId);
+    this.consequences.missionOutcomes[this.missions[this.index].id] = 'LEADER_ESCAPED';
     const warning = document.querySelector('#warning');
     if (warning) warning.textContent = callsign + ' ESCAPED // INTELLIGENCE REPORTS A FUTURE JOINT ATTACK';
-    this.render('MISSION 01 // ' + callsign + ' ESCAPED · SURVIVE THE CONSEQUENCES');
+    this.render('MISSION ' + this.missions[this.index].id + ' // ' + callsign + ' ESCAPED · SURVIVE THE CONSEQUENCES');
   }
 
   onBossDestroyed() {
@@ -98,6 +103,7 @@ export class Campaign {
     this.game.awardMission('carrier', 350);
     this.index = 2;
     this.progress = 0;
+    this.game.combat.spawnCampaignReinforcements(this.getMissionThreeReinforcements());
     this.render('MISSION 03 // REACH THE EXTRACTION GATE');
     this.extraction = { z: -185, x: 0 };
     const gate = new THREE.Group();
