@@ -31,6 +31,7 @@ export class Combat {
     this.frostEncounterStarted = false;
     this.vesperEncounterStarted = false;
     this.torvanEncounterStarted = false;
+    this.ciraEncounterStarted = false;
   }
 
   deployFlares() {
@@ -116,7 +117,7 @@ export class Combat {
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false; this.vesperEncounterStarted = false; this.torvanEncounterStarted = false;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false; this.vesperEncounterStarted = false; this.torvanEncounterStarted = false; this.ciraEncounterStarted = false;
   }
 
   spawnWingmen() {
@@ -328,6 +329,38 @@ export class Combat {
       this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Lucan Threx',namedAce:{name:'Lucan Threx',callsign:'CROW',craft:craft.name},fire:1.5,phase:2.7,maneuver:0,maneuverTimer:1.1,strafeDir:1,evasion:0,attackRun:true,crowCooldown:3.2,crowWindup:0,lastPlayerX:this.game.jet.position.x,playerTrend:0,trendSign:0,trendRepeats:0});
       const warning=document.querySelector('#warning'); if(warning) warning.textContent='FORMATION ACE // LUCAN THREX · CROW VECTOR INBOUND';
       const objective=document.querySelector('#objective'); if(objective) objective.textContent='MISSION 01 // BREAK CROW VECTOR’S ADAPTIVE PINCER ATTACKS';
+      return;
+    }
+    if (characterId === 'cira-dorne') {
+      const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.9,roughness:.2,emissive:craft.palette.emissive,emissiveIntensity:1.1});
+      const hot = new THREE.MeshStandardMaterial({color:craft.palette.accent,metalness:.65,roughness:.22,emissive:craft.palette.emissive,emissiveIntensity:2.1});
+      const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.72,7.8,6),hull);
+      fuselage.rotation.x=-Math.PI/2; group.add(fuselage);
+      const noseSensor = new THREE.Mesh(new THREE.OctahedronGeometry(.34,1),hot);
+      noseSensor.position.set(0,.08,-4.1); group.add(noseSensor);
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(.46,12,8),new THREE.MeshStandardMaterial({color:0x301b1b,metalness:.8,roughness:.12,emissive:0x6d2918,emissiveIntensity:.65}));
+      canopy.scale.set(.9,.55,1.8); canopy.position.set(0,.5,-.75); group.add(canopy);
+      for(const side of [-1,1]){
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(4.1,.2,1.75),hull);
+        wing.position.set(side*2.1,-.08,.15); wing.rotation.y=side*.22; group.add(wing);
+        const coolingFin = new THREE.Mesh(new THREE.BoxGeometry(.2,1.1,2.4),hot);
+        coolingFin.position.set(side*1.15,.7,2.2); coolingFin.rotation.z=side*-.18; group.add(coolingFin);
+        const engine = new THREE.Mesh(new THREE.CylinderGeometry(.36,.52,1.8,12),hot);
+        engine.rotation.x=Math.PI/2; engine.position.set(side*.95,-.12,3.25); group.add(engine);
+        const glow = new THREE.PointLight(craft.palette.accent,2.2,13);
+        glow.position.set(side*.95,-.12,4.05); group.add(glow);
+        const vent = new THREE.Mesh(new THREE.BoxGeometry(.24,.12,2.2),hot);
+        vent.position.set(side*1.55,-.3,1.9); group.add(vent);
+      }
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(.32,.52,3.5),hot);
+      spine.position.set(0,.62,1.25); group.add(spine);
+      const heatRing = new THREE.Mesh(new THREE.TorusGeometry(3.4,.07,8,40),new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.18}));
+      heatRing.rotation.x=Math.PI/2; group.add(heatRing);
+      group.position.set(0,8,-155); this.game.scene.add(group);
+      const archetype={id:craft.id,hp:craft.combat.health,speed:craft.combat.speed,fireRate:craft.combat.fireRate,color:craft.palette.accent,emissive:craft.palette.emissive,scale:1.18,style:'ace'};
+      this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Cira Dorne',namedAce:{name:'Cira Dorne',callsign:'REDSHIFT',craft:craft.name},fire:1.1,phase:2.1,maneuver:0,maneuverTimer:1.15,strafeDir:1,evasion:0,attackRun:true,heatRing,redlineCooldown:2.2,redlineBurst:0,redlineHeat:0,redlineShotCooldown:0});
+      const warning=document.querySelector('#warning'); if(warning) warning.textContent='EXPERIMENTAL CONTACT // CIRA DORNE · REDLINE PROTOTYPE';
+      const objective=document.querySelector('#objective'); if(objective) objective.textContent='MISSION 02 // SURVIVE REDLINE OVERDRIVE · STRIKE DURING HEAT RECOVERY';
       return;
     }
     if (characterId === 'ilyra-kade') {
@@ -568,6 +601,40 @@ export class Combat {
       }
       if (incoming && target.evasion <= 0) target.evasion = target.namedAce ? .82 : .48;
       target.evasion = Math.max(0, target.evasion - dt);
+      if(target.leaderId==='cira-dorne' && target.hp>0){
+        target.redlineCooldown-=dt;
+        target.redlineBurst=Math.max(0,target.redlineBurst-dt);
+        target.redlineHeat=Math.max(0,target.redlineHeat-dt);
+        if(target.redlineCooldown<=0 && target.redlineBurst<=0 && target.redlineHeat<=0){
+          target.redlineBurst=2.8; target.redlineCooldown=12.5; target.redlineShotCooldown=0;
+          const warning=document.querySelector('#warning'); if(warning) warning.textContent='REDLINE // OVERDRIVE IGNITION · BREAK ITS ATTACK LANE';
+        }
+        if(target.redlineBurst<=0 && target.redlineCooldown<10 && target.redlineHeat<=0 && target.redlineCooldown>9.6){
+          target.redlineHeat=3.6;
+          const warning=document.querySelector('#warning'); if(warning) warning.textContent='REDLINE // THERMAL SATURATION · PROTOTYPE COOLING';
+        }
+        target.heatRing.material.opacity=target.redlineBurst>0?1:target.redlineHeat>0?.72:.18;
+        target.heatRing.scale.setScalar(target.redlineBurst>0?1.28:target.redlineHeat>0?.88:1);
+        target.heatRing.rotation.z+=dt*(target.redlineBurst>0?5:1.1);
+        if(target.redlineBurst>0){
+          target.group.position.z+=27*dt;
+          target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+Math.sin(this.game.clock.elapsedTime*9)*10*dt,-18,18);
+          target.redlineShotCooldown-=dt;
+          if(target.redlineShotCooldown<=0 && target.group.position.z<-28){
+            target.redlineShotCooldown=.72;
+            const player=this.game.jet.position.clone();
+            for(const spread of [-1,0,1]){
+              const muzzle=target.group.localToWorld(new THREE.Vector3(spread*.8,-.12,3.6));
+              const shot=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshBasicMaterial({color:craft.palette.accent}));
+              shot.position.copy(muzzle);
+              shot.userData.velocity=player.clone().add(new THREE.Vector3(spread*4,0,0)).sub(muzzle).normalize().multiplyScalar(94);
+              shot.userData.damage=8; this.game.scene.add(shot); this.enemyShots.push(shot);
+            }
+          }
+        } else if(target.redlineHeat>0){
+          target.group.position.z-=8*dt;
+        }
+      }
       const formationPhase = this.game.clock.elapsedTime * 1.15 + target.phase;
       const formationDrift = Math.sin(formationPhase) * 2.4;
       const agility = target.leaderId === 'lucan-threx' ? 1.65 : target.leaderId === 'vexa-rhyne' ? 1.8 : target.leaderId === 'torvan-kreel' ? .38 : target.leaderId ? .72 : target.namedAce ? 2.05 : target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
@@ -754,7 +821,7 @@ export class Combat {
             const warning=document.querySelector('#warning'); if(warning) warning.textContent='FROST LANCE // SHOTS ABSORBED BY AEGIS SCREEN';
             shot.userData.dead=true; this.game.scene.remove(shot); break;
           }
-          target.hp -= 1 + this.game.weaponLevel;
+          target.hp -= (1 + this.game.weaponLevel) * (target.leaderId === 'cira-dorne' && target.redlineHeat > 0 ? 1.6 : 1);
           target.group.children[0].material.emissiveIntensity = 2.6;
           if (target.namedAce) { const warning = document.querySelector('#warning'); if (warning) warning.textContent = 'REAPER ACE // '+target.namedAce.name+' · ARMOUR '+Math.max(0,target.hp)+'/'+target.maxHp; }
           target.group.scale.setScalar(.94);
@@ -766,7 +833,7 @@ export class Combat {
             if (target.decoy) this.addScore(10); else { this.addScore(target.namedAce ? 500 : 100); this.totalKills++; }
             if (target.namedAce) {
               const warning=document.querySelector('#warning');
-              if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : target.leaderId==='torvan-kreel' ? 'SIEGE BATTERIES SILENCED // IRON TYRANT DESTROYED' : target.leaderId==='seren-valk' ? 'VEIL JAMMER DOWN // FALSE CONTACTS CLEARED' : target.leaderId==='vexa-rhyne' ? 'NIGHTJAR EXPOSED // VEXA RHYNE DEFEATED' : target.leaderId==='lucan-threx' ? 'FORMATION BROKEN // CROW VECTOR DEFEATED' : 'ACE DOWN // SILAS VEYR · REAPER';
+              if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : target.leaderId==='torvan-kreel' ? 'SIEGE BATTERIES SILENCED // IRON TYRANT DESTROYED' : target.leaderId==='seren-valk' ? 'VEIL JAMMER DOWN // FALSE CONTACTS CLEARED' : target.leaderId==='vexa-rhyne' ? 'NIGHTJAR EXPOSED // VEXA RHYNE DEFEATED' : target.leaderId==='lucan-threx' ? 'FORMATION BROKEN // CROW VECTOR DEFEATED' : target.leaderId==='cira-dorne' ? 'REDLINE COLD // CIRA DORNE DEFEATED' : 'ACE DOWN // SILAS VEYR · REAPER';
             }
             if (!target.decoy) this.game.campaign.onDroneDestroyed();
             if (!target.decoy && this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
@@ -886,6 +953,10 @@ export class Combat {
     if (this.game.campaign.index === 1 && this.boss && this.torvanEncounterStarted && !this.targets.some(target => target.leaderId === 'torvan-kreel' && target.hp > 0) && !this.vesperEncounterStarted) {
       this.vesperEncounterStarted = true;
       this.spawnLeaderCraft('ilyra-kade');
+    }
+    if (this.game.campaign.index === 1 && this.vesperEncounterStarted && !this.targets.some(target => target.leaderId === 'ilyra-kade' && target.hp > 0) && !this.ciraEncounterStarted) {
+      this.ciraEncounterStarted = true;
+      this.spawnLeaderCraft('cira-dorne');
     }
     if (this.game.campaign.index === 1) {
       this.bossTimer += dt;
