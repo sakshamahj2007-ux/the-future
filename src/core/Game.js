@@ -5,6 +5,7 @@ import { Weather } from '../systems/weather.js';
 import { Combat } from '../systems/combat.js';
 import { FrontierSystems } from '../systems/frontier.js';
 import { Campaign } from '../systems/campaign.js';
+import { RadioDialogue } from '../systems/dialogue.js';
 import { loadProgression, saveProgression } from '../systems/progression.js';
 import { buildHeadquarters } from '../systems/headquarters.js';
 
@@ -68,6 +69,7 @@ export class Game {
     this.combat = new Combat(this);
     this.frontier = new FrontierSystems(this);
     this.campaign = new Campaign(this);
+    this.dialogue = new RadioDialogue();
     this.headquarters = buildHeadquarters(this.scene);
     this.headquarters.group.visible = false;
     this.inHeadquarters = false;
