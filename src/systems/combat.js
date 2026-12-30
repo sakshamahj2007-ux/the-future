@@ -207,6 +207,11 @@ export class Combat {
     if(warning) warning.textContent='SQUADRON CHECK // NOVA AND RAZOR ON YOUR WING';
   }
 
+  calculateWingmanEvasion(wingman, incoming) {
+    const side = Math.sign(wingman.group.position.x - incoming.position.x) || wingman.side || 1;
+    return side * 4.2 * (wingman.evasionStrength || 1);
+  }
+
   damageWingman(wingman, damage = 1) {
     if (!wingman || !wingman.active || damage <= 0) return false;
     wingman.hp = Math.max(0, (wingman.hp ?? 3) - damage);
@@ -656,8 +661,7 @@ export class Combat {
         .filter(shot => !shot.userData.dead && shot.position.distanceTo(wingman.group.position) < 11)
         .sort((a,b) => a.position.distanceTo(wingman.group.position) - b.position.distanceTo(wingman.group.position))[0];
       if (incoming && wingman.evasionTimer <= 0) {
-        const side = Math.sign(wingman.group.position.x - incoming.position.x) || wingman.side;
-        wingman.evasionX = side * 4.2 * wingman.evasionStrength;
+        wingman.evasionX = this.calculateWingmanEvasion(wingman,incoming);
         wingman.evasionTimer = .72;
       }
       if (wingman.evasionTimer <= 0) wingman.evasionX = THREE.MathUtils.damp(wingman.evasionX,0,4,dt);
