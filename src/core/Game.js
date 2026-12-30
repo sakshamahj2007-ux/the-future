@@ -155,6 +155,18 @@ export class Game {
     if(!k.KeyE) this.hqInteractLatch=false;
   }
 
+  setPilotProfile(profile) {
+    if (!profile) return false;
+    this.pilotProfile = profile;
+    this.applyUpgrades();
+    this.health = this.maxHealth;
+    if (this.combat) {
+      this.combat.missileAmmo = this.missileCapacity;
+      this.combat.updateHUD?.();
+    }
+    return true;
+  }
+
   applyUpgrades() {
     const levels = this.progression.upgrades;
     const pilot=this.pilotProfile?.stats || {health:1,speed:1,boost:1,weapon:0,missiles:0};
