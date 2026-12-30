@@ -288,6 +288,46 @@ export class Combat {
     return false;
   }
 
+  getReaperPhaseProfile(phase) {
+    const profiles = {
+      stalk: { duration: 3.2, damageMultiplier: 1, label: 'REAPER // STALKING RUN · WATCH ITS APPROACH' },
+      crossfire: { duration: 2.4, damageMultiplier: 1, label: 'REAPER // CROSS-FIRE PATTERN · BREAK LATERALLY' },
+      recovery: { duration: 2.1, damageMultiplier: 1.6, label: 'REAPER // ENGINE RECOVERY · STRIKE NOW' }
+    };
+    return profiles[phase] || profiles.stalk;
+  }
+
+  advanceReaperPhase(target, dt) {
+    if (!target || target.leaderId !== 'silas-veyr') return false;
+    target.reaperPhaseTime = Math.max(0, (target.reaperPhaseTime ?? 3.2) - dt);
+    if (target.reaperPhaseTime > 0) return false;
+    const phases = ['stalk', 'crossfire', 'recovery'];
+    const current = Math.max(0, phases.indexOf(target.reaperPhase || 'stalk'));
+    target.reaperPhase = phases[(current + 1) % phases.length];
+    const profile = this.getReaperPhaseProfile(target.reaperPhase);
+    target.reaperPhaseTime = profile.duration;
+    target.reaperRecovery = target.reaperPhase === 'recovery';
+    target.reaperVolleyCooldown = 0;
+    const warning = document.querySelector('#warning');
+    if (warning) warning.textContent = profile.label;
+    return true;
+  }
+
+  fireReaperCrossfire(target) {
+    const player = this.game.jet.position.clone();
+    for (const lane of [-1, 0, 1]) {
+      const muzzle = target.group.localToWorld(new THREE.Vector3(lane * 1.35, -.12, 3.5));
+      const aim = player.clone().add(new THREE.Vector3(lane * 5.2, 0, 0));
+      const shot = new THREE.Mesh(new THREE.SphereGeometry(.25, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5475 }));
+      shot.position.copy(muzzle);
+      shot.userData.velocity = aim.sub(muzzle).normalize().multiplyScalar(82);
+      shot.userData.damage = 8;
+      shot.userData.sourceLeaderId = 'silas-veyr';
+      this.game.scene.add(shot);
+      this.addEnemyShot(shot);
+    }
+  }
+
   recordLeaderDefeat(target) {
     if (!target || (!target.leaderId && !target.namedAce)) return false;
     this.game.campaign?.onLeaderDefeated(target);
@@ -438,7 +478,8 @@ export class Combat {
     this.targets.push({
       group, hp:craft.combat.health, maxHp:craft.combat.health, archetype, leaderId:'silas-veyr', leaderName:'Silas Veyr', namedAce:{name:'Silas Veyr',callsign:'REAPER',craft:craft.name},
       fire:.8, phase:1.7, maneuver:0, maneuverTimer:1.15,
-      strafeDir:1, evasion:0, attackRun:true, aceBreak:0
+      strafeDir:1, evasion:0, attackRun:true, aceBreak:0,
+      reaperPhase:'stalk', reaperPhaseTime:3.2, reaperVolleyCooldown:0, reaperRecovery:false
     });
     const warning = document.querySelector('#warning');
     if (warning) warning.textContent = 'HOSTILE ACE // SILAS VEYR · REAPER // '+craft.name+' INBOUND';
@@ -819,6 +860,19 @@ export class Combat {
       }
       if (incoming && target.evasion <= 0) target.evasion = target.namedAce ? .82 : .48;
       target.evasion = Math.max(0, target.evasion - dt);
+      if (target.leaderId === 'silas-veyr' && target.hp > 0) {
+        this.advanceReaperPhase(target, dt);
+        target.reaperVolleyCooldown = Math.max(0, target.reaperVolleyCooldown - dt);
+        if (target.reaperPhase === 'crossfire' && target.reaperVolleyCooldown <= 0 && target.group.position.z < -28) {
+          this.fireReaperCrossfire(target);
+          target.reaperVolleyCooldown = 1.15;
+        }
+        target.group.position.z += (target.reaperPhase === 'recovery' ? -5 : target.reaperPhase === 'crossfire' ? 5 : 0) * dt;
+        const phaseGlow = target.reaperPhase === 'recovery' ? 2.2 : target.reaperPhase === 'crossfire' ? 1.7 : 1.15;
+        target.group.children.forEach(child => {
+          if (child.material?.emissiveIntensity !== undefined) child.material.emissiveIntensity = phaseGlow;
+        });
+      }
       if(target.leaderId==='cira-dorne' && target.hp>0){
         target.redlineCooldown-=dt;
         target.redlineBurst=Math.max(0,target.redlineBurst-dt);
@@ -861,7 +915,8 @@ export class Combat {
       const desiredX = THREE.MathUtils.clamp(formationDrift + attackStrafe + evadeOffset, -15, 15);
       target.group.position.x = THREE.MathUtils.damp(target.group.position.x, desiredX, target.evasion > 0 ? 8 : 2.2, dt);
       target.group.position.y = THREE.MathUtils.damp(target.group.position.y, 3.5 + Math.sin(formationPhase * .8) * 3 + (target.evasion > 0 ? 2.5 : 0), 2.4, dt);
-      target.group.position.z += (target.attackRun ? 15.5 : 10.5) * (target.archetype?.speed || 1) / 15.5 * dt;
+      const reaperSpeed = target.leaderId === 'silas-veyr' && target.reaperPhase === 'recovery' ? .45 : 1;
+      target.group.position.z += (target.attackRun ? 15.5 : 10.5) * (target.archetype?.speed || 1) / 15.5 * reaperSpeed * dt;
       if (target.namedAce) target.group.position.x = THREE.MathUtils.clamp(target.group.position.x + Math.sin(this.game.clock.elapsedTime * 4.2) * 3.2 * dt, -17, 17);
       target.group.rotation.y += dt * (target.evasion > 0 ? 4.2 : 1.7) * agility;
       target.group.rotation.z = THREE.MathUtils.damp(target.group.rotation.z, -target.strafeDir * (target.evasion > 0 ? .55 : .2), 4, dt);
@@ -1000,7 +1055,7 @@ export class Combat {
         }
       }
       target.fire -= dt;
-      if (target.fire <= 0 && target.group.position.z < -20 && !this.game.pilotAbility?.modifiers.enemyFireSuppressed) {
+      if (target.fire <= 0 && target.group.position.z < -20 && !(target.leaderId === 'silas-veyr' && target.reaperPhase === 'recovery') && !this.game.pilotAbility?.modifiers.enemyFireSuppressed) {
         target.fire = THREE.MathUtils.randFloat(...(target.archetype?.fireRate || [1.8,3.4]));
         const shot = new THREE.Mesh(
           new THREE.SphereGeometry(target.archetype?.style === 'heavy' ? .32 : .22, 8, 6),
@@ -1040,7 +1095,8 @@ export class Combat {
             const warning=document.querySelector('#warning'); if(warning) warning.textContent='FROST LANCE // SHOTS ABSORBED BY AEGIS SCREEN';
             shot.userData.dead=true; this.game.scene.remove(shot); break;
           }
-          target.hp -= (1 + this.game.weaponLevel) * (this.game.pilotAbility?.modifiers.weapon || 1) * (target.leaderId === 'cira-dorne' && target.redlineHeat > 0 ? 1.6 : 1);
+          const reaperOpening = target.leaderId === 'silas-veyr' && target.reaperPhase === 'recovery' ? this.getReaperPhaseProfile('recovery').damageMultiplier : 1;
+          target.hp -= (1 + this.game.weaponLevel) * (this.game.pilotAbility?.modifiers.weapon || 1) * (target.leaderId === 'cira-dorne' && target.redlineHeat > 0 ? 1.6 : 1) * reaperOpening;
           if (target.leaderId || target.namedAce) this.game.pilotTrial?.record('aceDamage');
           target.group.children[0].material.emissiveIntensity = 2.6;
           if (target.namedAce) { const warning = document.querySelector('#warning'); if (warning) warning.textContent = 'REAPER ACE // '+target.namedAce.name+' · ARMOUR '+Math.max(0,target.hp)+'/'+target.maxHp; }
