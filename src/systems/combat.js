@@ -296,7 +296,7 @@ export class Combat {
       }
       const jammer = new THREE.Mesh(new THREE.TorusGeometry(4.1,.07,8,48),new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.42}));
       jammer.rotation.x=Math.PI/2; group.add(jammer);
-      group.position.set(0,8,-185);
+      group.position.set(0,8,-145);
       this.game.scene.add(group);
       const archetype={id:craft.id,hp:craft.combat.health,speed:craft.combat.speed,fireRate:craft.combat.fireRate,color:craft.palette.accent,emissive:craft.palette.emissive,scale:1.1,style:'stealth'};
       this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Seren Valk',namedAce:{name:'Seren Valk',callsign:'VEIL',craft:craft.name},fire:1.3,phase:1.4,maneuver:0,maneuverTimer:1.5,strafeDir:1,evasion:0,attackRun:true,jamCooldown:2.5,jamPulse:0});
