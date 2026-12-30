@@ -281,6 +281,15 @@ export class Combat {
     if (objective) objective.textContent = 'MISSION 01 // REAPER ACE INTERCEPTED · DESTROY 6 HOSTILES · CROW VECTOR INBOUND';
   }
 
+  updateMissionOneLeaderEncounters() {
+    const missionOneActive = this.game.campaign.index === 0;
+    const reaperDefeated = !this.targets.some(target => target.namedAce?.callsign === 'REAPER' && target.hp > 0);
+    if (missionOneActive && this.namedAceSpawned && this.game.campaign.progress >= 4 && reaperDefeated && !this.crowEncounterStarted) {
+      this.crowEncounterStarted = true;
+      this.spawnLeaderCraft('lucan-threx');
+    }
+  }
+
   spawnLeaderCraft(characterId) {
     const craft = ENEMY_LEADER_AIRCRAFT[characterId];
     if (!craft || this.targets.some(target => target.leaderId === characterId)) return;
@@ -935,10 +944,7 @@ export class Combat {
     }
     this.enemyShots = this.enemyShots.filter(s => !s.userData.dead);
 
-    if (this.game.campaign.index === 0 && this.namedAceSpawned && this.game.campaign.progress >= 4 && !this.targets.some(target => target.namedAce?.callsign === 'REAPER' && target.hp > 0) && !this.crowEncounterStarted) {
-      this.crowEncounterStarted = true;
-      this.spawnLeaderCraft('lucan-threx');
-    }
+    this.updateMissionOneLeaderEncounters();
     if (this.game.campaign.index === 2 && !this.targets.some(target => target.leaderId === 'seren-valk' && target.hp > 0)) {
       if (!this.serenEncounterStarted) { this.serenEncounterStarted = true; this.spawnLeaderCraft('seren-valk'); }
     }
