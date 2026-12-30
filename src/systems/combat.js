@@ -574,7 +574,7 @@ export class Combat {
           if(target.hp<=0){
             this.createExplosion(target.group.position.clone(),0x9b8cff,.7);
             this.game.scene.remove(target.group);
-            if(target.decoy){this.addScore(10);}else{shot.userData.owner.kills++; this.addScore(50); this.totalKills++; this.game.campaign.onDroneDestroyed();}
+            if(target.decoy){this.addScore(10);}else{shot.userData.owner.kills++; this.addScore(50); this.totalKills++; if(target.namedAce) this.game.campaign.onLeaderDefeated(target); this.game.campaign.onDroneDestroyed();}
           }
         }
         this.game.scene.remove(shot); shot.userData.dead=true;
