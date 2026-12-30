@@ -22,6 +22,7 @@ export class Campaign {
     this.rescueConvoy = null;
     this.kills = 0;
     this.ended = false;
+    this.aceIntroduced = false;
   }
 
   start() {
@@ -43,6 +44,10 @@ export class Campaign {
     if (this.complete || this.index !== 0) return;
     this.progress++;
     this.kills++;
+    if (this.progress === 3 && !this.aceIntroduced) {
+      this.aceIntroduced = true;
+      this.game.combat.spawnNamedAce();
+    }
     this.render('MISSION 01 // HOSTILES DESTROYED ' + this.progress + ' / ' + this.missions[0].target);
     if (this.progress >= this.missions[0].target) {
       this.game.awardMission('drones', 150);
