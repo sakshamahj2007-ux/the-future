@@ -12,13 +12,13 @@ export class Campaign {
   }
 
   reset() {
+    if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
     this.index = 0;
     this.progress = 0;
     this.complete = false;
     this.startedAt = 0;
     this.extraction = null;
     this.kills = 0;
-    this.startedAt = 0;
     this.ended = false;
   }
 
