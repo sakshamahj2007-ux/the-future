@@ -120,11 +120,53 @@ export function buildHeadquarters(scene) {
   makeRoom('quarters','PILOT QUARTERS','quarters');
   makeRoom('operations','OPERATIONS / INTELLIGENCE','ops');
 
+  // Named crew members give each deck a living, recognisable staff presence.
+  const crew = [];
+  const crewLooks = {
+    commander: { suit:0x243b54, trim:0xd2b7a0 },
+    pilot: { suit:0x344d63, trim:0x6be5db },
+    engineer: { suit:0x5a4938, trim:0xffbd77 },
+    intelligence: { suit:0x27344b, trim:0x9b9bff },
+    medic: { suit:0x34483f, trim:0x9be2b8 }
+  };
+  function addCrew(roomId, name, role, look, x, z, patrol=0) {
+    const room=rooms[roomId], palette=crewLooks[look];
+    const person=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,1.8,8),new THREE.MeshStandardMaterial({color:palette.suit,metalness:.25,roughness:.65}));
+    body.position.y=1.25; person.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.43,12,10),new THREE.MeshStandardMaterial({color:0xc58f70,roughness:.8}));
+    head.position.y=2.45; person.add(head);
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(.44,12,8,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshStandardMaterial({color:0x202630,roughness:.9}));
+    hair.position.y=2.62; person.add(hair);
+    const badge=new THREE.Mesh(new THREE.BoxGeometry(.28,.38,.06),new THREE.MeshStandardMaterial({color:palette.trim,emissive:palette.trim,emissiveIntensity:.45}));
+    badge.position.set(0,1.55,-.34); person.add(badge);
+    for(const side of [-1,1]){
+      const arm=new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,1.15,7),new THREE.MeshStandardMaterial({color:palette.suit}));
+      arm.position.set(side*.58,1.35,0); arm.rotation.z=side*.12; person.add(arm);
+      const boot=new THREE.Mesh(new THREE.BoxGeometry(.38,.55,.65),new THREE.MeshStandardMaterial({color:0x101b24}));
+      boot.position.set(side*.25,.28,0); person.add(boot);
+    }
+    person.position.set(x,0,z);
+    person.userData={name,role,patrol,originX:x,phase:crew.length*1.7};
+    room.add(person); crew.push(person);
+  }
+  addCrew('bridge','Commander Darius Kane','AEGIS COMMANDER','commander',-9,-5,2.5);
+  addCrew('bridge','Elara Quinn','INTELLIGENCE OFFICER','intelligence',9,-5,1.8);
+  addCrew('hangar','Finn Calder','CHIEF AIRFRAME MECHANIC','engineer',-15,9,3.5);
+  addCrew('hangar','Jace Rowan','ROOKIE FIGHTER PILOT','pilot',14,-8,2.8);
+  addCrew('engineering','Dr Adrian Sol','ECLIPSE SYSTEMS ENGINEER','engineer',-10,8,1.6);
+  addCrew('engineering','Mara Ellison','FLIGHT MEDIC','medic',10,-7,2.2);
+  addCrew('quarters','Nyra Voss','ELITE WINGMATE // NOVA','pilot',-10,-3,2.8);
+  addCrew('quarters','Riven Cross','AEGIS ACE // ROOK','pilot',10,8,2.4);
+  addCrew('operations','Lyra Senn','ELECTRONIC WARFARE','intelligence',-12,8,2.2);
+  addCrew('operations','Elara Quinn','STRATEGIC INTELLIGENCE','intelligence',12,7,1.7);
+
   return {
     group:root,
     interiors,
     showRoom(id){ root.visible=false; Object.values(rooms).forEach(room=>room.visible=false); if(rooms[id]) rooms[id].visible=true; },
     showExterior(){ Object.values(rooms).forEach(room=>room.visible=false); root.visible=true; },
-    update(dt){ root.rotation.y += dt*.025; root.position.y = Math.sin(performance.now()*.00035)*.65; }
+    findNearbyCrew(position, maxDistance=4){ let nearest=null, distance=maxDistance; for(const person of crew){ if(!person.parent?.visible) continue; const d=person.position.distanceTo(position); if(d<distance){nearest=person;distance=d;} } return nearest; },
+    update(dt){ root.rotation.y += dt*.025; root.position.y = Math.sin(performance.now()*.00035)*.65; for(const person of crew){ const p=person.userData; if(!p.patrol) continue; person.position.x=p.originX+Math.sin(performance.now()*.00035+p.phase)*p.patrol; person.rotation.y=Math.cos(performance.now()*.00035+p.phase)>.0?0:Math.PI; } }
   };
 }
