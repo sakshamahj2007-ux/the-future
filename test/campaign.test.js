@@ -229,3 +229,12 @@ test('Mission 1 opening sequence addresses the selected pilot and assigns a dist
   assert.equal(new Set(sequences.map(sequence => sequence[2].speaker)).size, 2,
     'wingmate assignment should use both named squadron partners');
 });
+
+test('Mission 1 hostile wave plan escalates from interceptors to heavy and stealth contacts', () => {
+  const combat = Object.create(Combat.prototype);
+  assert.deepEqual(
+    Array.from({length:6}, (_, index) => combat.getMissionOneWaveArchetype(index)),
+    ['RAPTOR','VIPER','VIPER','MARAUDER','WRAITH','RAPTOR']
+  );
+  assert.equal(combat.getMissionOneWaveArchetype(6), 'MARAUDER');
+});
