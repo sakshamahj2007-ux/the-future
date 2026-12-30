@@ -323,6 +323,10 @@ export class Game {
     this.jet.rotation.x = THREE.MathUtils.damp(this.jet.rotation.x, targetY * 0.16, 3, dt);
     this.speed = THREE.MathUtils.damp(this.speed, boosting ? this.boostSpeed : this.cruiseSpeed, 1.4, dt);
     if (this.jet.userData.flames) this.jet.userData.flames.forEach((flame, index) => { flame.visible = boosting; flame.scale.y = boosting ? 1.25 + Math.sin(this.clock.elapsedTime * 28 + index) * .18 : .6; });
+    if (this.jet.userData.engineCores) this.jet.userData.engineCores.forEach((core, index) => {
+      core.visible = boosting;
+      core.scale.setScalar(boosting ? 1 + Math.sin(this.clock.elapsedTime * 32 + index) * .16 : 1);
+    });
     if (this.jet.userData.glow) this.jet.userData.glow.intensity = boosting ? 5.5 : 2.4;
     this.world.group.position.z += this.speed * dt * 0.12;
     if (this.world.group.position.z > 80) this.world.group.position.z = 0;
