@@ -251,6 +251,7 @@ export class Combat {
   }
 
   spawnCampaignReinforcements(leaderIds = []) {
+    if (leaderIds.length) this.game.dialogue?.show('ELARA QUINN // INTELLIGENCE', 'Confirmed. The hostile pilots who escaped are regrouping. Their flight paths overlap. They are coordinating.', 6500);
     for (const leaderId of leaderIds) {
       if (this.targets.some(target => target.leaderId === leaderId && target.hp > 0)) continue;
       if (leaderId === 'silas-veyr') this.spawnNamedAce(true);
@@ -309,6 +310,7 @@ export class Combat {
     if (missionOneActive && this.namedAceSpawned && this.game.campaign.progress >= 4 && reaperResolved && !this.crowEncounterStarted) {
       this.crowEncounterStarted = true;
       this.spawnLeaderCraft('lucan-threx');
+      this.game.dialogue?.show('LUCAN THREX // CROW VECTOR', 'Reaper taught you to chase. I am going to teach you what happens when you chase the wrong target.');
     }
   }
 
