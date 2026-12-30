@@ -1,6 +1,6 @@
 import './style.css';
 import { Game } from './core/Game.js';
-import { CHARACTERS, FACTIONS } from './systems/characters.js';
+import { CHARACTERS, FACTIONS, PLAYABLE_PILOTS } from './systems/characters.js';
 import { AIRCRAFT, createJet } from './systems/aircraft.js';
 import { UPGRADE_DEFINITIONS, nextUpgradeCost, saveProgression, recordSortie, pilotRank } from './systems/progression.js';
 
@@ -9,6 +9,66 @@ const menu = document.querySelector('#menu');
 const hud = document.querySelector('#hud');
 const pause = document.querySelector('#pause');
 const brief = document.querySelector('#brief');
+const pilotSelection = document.querySelector('#pilot-selection');
+const pilotGrid = document.querySelector('#pilot-choice-grid');
+const pilotDetail = document.querySelector('#pilot-choice-detail');
+const confirmPilot = document.querySelector('#confirm-pilot');
+const PILOT_LOCK_KEY = 'future-pilot-lock-v1';
+let pendingPilotId = null;
+const lockedPilotId = localStorage.getItem(PILOT_LOCK_KEY);
+const lockedPilot = PLAYABLE_PILOTS.find(pilot => pilot.id === lockedPilotId) || null;
+
+function pilotStatsText(pilot) {
+  const s=pilot.stats;
+  const parts=[`ARMOUR ${Math.round(s.health*100)}%`,`SPEED ${Math.round(s.speed*100)}%`,`BOOST ${Math.round(s.boost*100)}%`,`CANNON +${s.weapon}`,`MISSILES +${s.missiles}`];
+  return parts.join(' · ');
+}
+function renderPilotChoices() {
+  if(!pilotGrid) return;
+  pilotGrid.replaceChildren();
+  for(const pilot of PLAYABLE_PILOTS) {
+    const card=document.createElement('button');
+    card.type='button'; card.className='pilot-choice'; card.dataset.pilot=pilot.id;
+    const top=document.createElement('span'); top.className='pilot-choice-top'; top.textContent=pilot.role;
+    const name=document.createElement('b'); name.textContent=pilot.name;
+    const callsign=document.createElement('strong'); callsign.textContent='// '+pilot.callsign;
+    const craft=document.createElement('small'); craft.textContent=pilot.craft;
+    const stats=document.createElement('small'); stats.className='pilot-choice-stats'; stats.textContent=pilotStatsText(pilot);
+    card.append(top,name,callsign,craft,stats);
+    card.addEventListener('click',()=> {
+      if(lockedPilot) return;
+      pendingPilotId=pilot.id;
+      pilotGrid.querySelectorAll('.pilot-choice').forEach(item=>item.classList.toggle('selected',item===card));
+      pilotDetail.textContent=pilot.name+' // '+pilot.callsign+' — '+pilot.strengths+'. TRADE-OFF: '+pilot.weakness+'. “'+pilot.quote+'”';
+      confirmPilot.disabled=false;
+    });
+    pilotGrid.append(card);
+  }
+}
+function applyPilot(pilot) {
+  if(!pilot) return;
+  game.setPilotProfile(pilot);
+  const current=document.querySelector('#pilot-current');
+  if(current) current.textContent='ASSIGNED PILOT // '+pilot.name.toUpperCase()+' · '+pilot.callsign+' · LOCKED TO THIS SAVE';
+  const careerHeading=document.querySelector('.pilot-career-panel .eyebrow');
+  if(careerHeading) careerHeading.textContent=pilot.callsign+' // SERVICE RECORD';
+}
+renderPilotChoices();
+if(lockedPilot) {
+  applyPilot(lockedPilot);
+  pilotSelection.classList.add('hidden');
+} else {
+  menu.classList.add('hidden');
+  pilotSelection.classList.remove('hidden');
+}
+confirmPilot.addEventListener('click',()=>{
+  const pilot=PLAYABLE_PILOTS.find(item=>item.id===pendingPilotId);
+  if(!pilot||lockedPilot) return;
+  localStorage.setItem(PILOT_LOCK_KEY,pilot.id);
+  applyPilot(pilot);
+  pilotSelection.classList.add('hidden');
+  menu.classList.remove('hidden');
+});
 
 function selectAircraft(id) {
   const aircraft = AIRCRAFT[id];
