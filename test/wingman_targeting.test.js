@@ -143,3 +143,21 @@ test('RAZOR hunter gives enemy leaders stronger engagement priority', () => {
   combat.targets = [drone, leader];
   assert.equal(combat.selectWingmanTarget(wingman), leader);
 });
+
+test('wingman attack positioning pulls toward a target while staying within safe lateral and forward limits', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { side: -1, offset: 7 };
+  const player = new THREE.Vector3(0, 0, 0);
+  const target = { group: { position: new THREE.Vector3(100, 0, -100) } };
+  const offset = combat.calculateWingmanAttackOffset(wingman, target, player);
+  assert.equal(offset.x, 5.5);
+  assert.equal(offset.y, 0);
+  assert.equal(offset.z, -4.5);
+});
+
+test('wingman attack positioning returns to formation when no target is available', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { side: 1, offset: 8 };
+  const offset = combat.calculateWingmanAttackOffset(wingman, null, new THREE.Vector3());
+  assert.deepEqual(offset.toArray(), [0, 0, 0]);
+});
