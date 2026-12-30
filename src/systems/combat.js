@@ -107,7 +107,7 @@ export class Combat {
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false;
   }
 
   spawnWingmen() {
@@ -226,6 +226,50 @@ export class Combat {
     });
   }
 
+  spawnNamedAce() {
+    if (this.namedAceSpawned) return;
+    this.namedAceSpawned = true;
+    const group = new THREE.Group();
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x9f2947, metalness: .86, roughness: .2, emissive: 0x4d071b, emissiveIntensity: 1.35 });
+    const edgeMat = new THREE.MeshBasicMaterial({ color: 0xff557b });
+    const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.92, 4.8, 6), hullMat);
+    fuselage.rotation.x = -Math.PI / 2;
+    group.add(fuselage);
+    const sweptWing = new THREE.Mesh(new THREE.BoxGeometry(6.8, .18, 1.15), hullMat);
+    sweptWing.position.set(0, -.05, .25);
+    sweptWing.rotation.y = .12;
+    group.add(sweptWing);
+    for (const side of [-1, 1]) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(.18, .95, 1.8), hullMat);
+      fin.position.set(side * 2.45, .48, .85);
+      fin.rotation.z = side * -.18;
+      group.add(fin);
+      const engine = new THREE.Mesh(new THREE.CylinderGeometry(.27, .34, 1.15, 10), edgeMat);
+      engine.rotation.x = Math.PI / 2;
+      engine.position.set(side * .72, -.08, 1.85);
+      group.add(engine);
+    }
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(.48, 12, 8), new THREE.MeshStandardMaterial({ color: 0x162c3b, metalness: .7, roughness: .12, emissive: 0x163e58, emissiveIntensity: .8 }));
+    canopy.scale.set(1, .62, 1.65);
+    canopy.position.set(0, .53, -.45);
+    group.add(canopy);
+    const insignia = new THREE.Mesh(new THREE.TorusGeometry(2.35, .075, 8, 32), edgeMat);
+    insignia.rotation.x = Math.PI / 2;
+    group.add(insignia);
+    group.position.set(0, 7, -185);
+    this.game.scene.add(group);
+    const archetype = { id:'REAPER ACE', hp:14, speed:23, fireRate:[.85,1.2], color:0xff557b, emissive:0x4d071b, scale:1.15, style:'ace' };
+    this.targets.push({
+      group, hp:14, maxHp:14, archetype, namedAce:{name:'Silas Veyr',callsign:'REAPER'},
+      fire:.8, phase:1.7, maneuver:0, maneuverTimer:1.15,
+      strafeDir:1, evasion:0, attackRun:true, aceBreak:0
+    });
+    const warning = document.querySelector('#warning');
+    if (warning) warning.textContent = 'HOSTILE ACE // SILAS VEYR · REAPER // INBOUND';
+    const objective = document.querySelector('#objective');
+    if (objective) objective.textContent = 'MISSION 01 // REAPER ACE INTERCEPTED · DESTROY 5 HOSTILES';
+  }
+
   update(dt) {
     this.flareCooldown = Math.max(0, this.flareCooldown - dt);
     const missileStatus = document.querySelector('#missile-status');
@@ -305,23 +349,24 @@ export class Combat {
         target.maneuver = THREE.MathUtils.randFloat(0, Math.PI * 2);
         target.strafeDir *= -1;
         target.attackRun = Math.random() > .32;
-        target.maneuverTimer = THREE.MathUtils.randFloat(1.8, 3.8);
+        target.maneuverTimer = target.namedAce ? THREE.MathUtils.randFloat(.85, 1.45) : THREE.MathUtils.randFloat(1.8, 3.8);
       }
       let incoming = false;
       for (const playerShot of this.shots) {
         if (!playerShot.userData.dead && playerShot.position.distanceTo(target.group.position) < 10) { incoming = true; break; }
       }
-      if (incoming && target.evasion <= 0) target.evasion = .48;
+      if (incoming && target.evasion <= 0) target.evasion = target.namedAce ? .82 : .48;
       target.evasion = Math.max(0, target.evasion - dt);
       const formationPhase = this.game.clock.elapsedTime * 1.15 + target.phase;
       const formationDrift = Math.sin(formationPhase) * 2.4;
-      const agility = target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
-      const attackStrafe = Math.sin(this.game.clock.elapsedTime * (2.1 * agility) + target.maneuver) * (target.attackRun ? 5.5 * agility : 2.8 * agility);
+      const agility = target.namedAce ? 2.05 : target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
+      const attackStrafe = Math.sin(this.game.clock.elapsedTime * (2.1 * agility) + target.maneuver) * (target.attackRun ? (target.namedAce ? 8.2 : 5.5) * agility : 2.8 * agility);
       const evadeOffset = target.evasion > 0 ? target.strafeDir * 9 : 0;
       const desiredX = THREE.MathUtils.clamp(formationDrift + attackStrafe + evadeOffset, -15, 15);
       target.group.position.x = THREE.MathUtils.damp(target.group.position.x, desiredX, target.evasion > 0 ? 8 : 2.2, dt);
       target.group.position.y = THREE.MathUtils.damp(target.group.position.y, 3.5 + Math.sin(formationPhase * .8) * 3 + (target.evasion > 0 ? 2.5 : 0), 2.4, dt);
       target.group.position.z += (target.attackRun ? 15.5 : 10.5) * (target.archetype?.speed || 1) / 15.5 * dt;
+      if (target.namedAce) target.group.position.x = THREE.MathUtils.clamp(target.group.position.x + Math.sin(this.game.clock.elapsedTime * 4.2) * 3.2 * dt, -17, 17);
       target.group.rotation.y += dt * (target.evasion > 0 ? 4.2 : 1.7) * agility;
       target.group.rotation.z = THREE.MathUtils.damp(target.group.rotation.z, -target.strafeDir * (target.evasion > 0 ? .55 : .2), 4, dt);
       target.fire -= dt;
@@ -356,14 +401,16 @@ export class Combat {
         if (target.hp > 0 && shot.position.distanceTo(target.group.position) < 2.3) {
           target.hp -= 1 + this.game.weaponLevel;
           target.group.children[0].material.emissiveIntensity = 2.6;
+          if (target.namedAce) { const warning = document.querySelector('#warning'); if (warning) warning.textContent = 'REAPER ACE // '+target.namedAce.name+' · ARMOUR '+Math.max(0,target.hp)+'/'+target.maxHp; }
           target.group.scale.setScalar(.94);
           shot.userData.dead = true;
           this.game.scene.remove(shot);
           if (target.hp <= 0) {
             this.createExplosion(target.group.position.clone(), 0xff8a62, .85);
             this.game.scene.remove(target.group);
-            this.addScore(100);
+            this.addScore(target.namedAce ? 500 : 100);
             this.totalKills++;
+            if (target.namedAce) { const warning = document.querySelector('#warning'); if (warning) warning.textContent = 'ACE DOWN // SILAS VEYR · REAPER'; }
             this.game.campaign.onDroneDestroyed();
             if (this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
           }
