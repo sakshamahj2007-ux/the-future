@@ -2,6 +2,7 @@ import './style.css';
 import { Game } from './core/Game.js';
 import { CHARACTERS, FACTIONS, PLAYABLE_PILOTS } from './systems/characters.js';
 import { AIRCRAFT, createJet } from './systems/aircraft.js';
+import { getPilotAbility } from './systems/pilot_abilities.js';
 import { UPGRADE_DEFINITIONS, nextUpgradeCost, saveProgression, recordSortie, pilotRank } from './systems/progression.js';
 
 const game = new Game(document.querySelector('#game'));
@@ -21,7 +22,7 @@ const lockedPilot = PLAYABLE_PILOTS.find(pilot => pilot.id === lockedPilotId) ||
 function pilotStatsText(pilot) {
   const s=pilot.stats;
   const parts=[`ARMOUR ${Math.round(s.health*100)}%`,`SPEED ${Math.round(s.speed*100)}%`,`BOOST ${Math.round(s.boost*100)}%`,`CANNON +${s.weapon}`,`MISSILES +${s.missiles}`];
-  return parts.join(' · ');
+  return parts.join(' · ') + ' · Q: ' + getPilotAbility(pilot).name;
 }
 function renderPilotChoices() {
   if(!pilotGrid) return;
@@ -39,7 +40,7 @@ function renderPilotChoices() {
       if(lockedPilot) return;
       pendingPilotId=pilot.id;
       pilotGrid.querySelectorAll('.pilot-choice').forEach(item=>item.classList.toggle('selected',item===card));
-      pilotDetail.textContent=pilot.name+' // '+pilot.callsign+' — '+pilot.strengths+'. TRADE-OFF: '+pilot.weakness+'. “'+pilot.quote+'”';
+      pilotDetail.textContent=pilot.name+' // '+pilot.callsign+' — '+pilot.strengths+'. TRADE-OFF: '+pilot.weakness+'. ABILITY: '+getPilotAbility(pilot).briefing+' “'+pilot.quote+'”';
       confirmPilot.disabled=false;
     });
     pilotGrid.append(card);
