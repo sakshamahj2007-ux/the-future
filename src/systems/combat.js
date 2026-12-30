@@ -131,7 +131,11 @@ export class Combat {
     }
 
     this.shots = this.shots.filter(s => !s.userData.dead);
-    this.targets = this.targets.filter(t => t.hp > 0 && t.group.position.z < 22);
+    this.targets = this.targets.filter(t => {
+      const active = t.hp > 0 && t.group.position.z < 22;
+      if (!active) this.game.scene.remove(t.group);
+      return active;
+    });
 
     for (const shot of this.enemyShots) {
       shot.position.addScaledVector(shot.userData.velocity, dt);
