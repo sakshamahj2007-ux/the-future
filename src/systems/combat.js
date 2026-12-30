@@ -25,6 +25,7 @@ export class Combat {
     this.wingmanShots = [];
     this.wingmenSpawned = false;
     this.wingmanAssists = 0;
+    this.wingmanTactic = 'balanced';
     this.lockDisruption = 0;
     this.vexaEncounterStarted = false;
     this.crowEncounterStarted = false;
@@ -162,9 +163,25 @@ export class Combat {
     this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false; this.vesperEncounterStarted = false; this.torvanEncounterStarted = false; this.ciraEncounterStarted = false;
   }
 
+  setWingmanTactic(tactic) {
+    const tactics = ['balanced', 'attack', 'guard'];
+    if (!tactics.includes(tactic)) return false;
+    this.wingmanTactic = tactic;
+    const warning = document.querySelector('#warning');
+    if (warning) warning.textContent = 'SQUADRON ORDERS // ' + tactic.toUpperCase() + ' PROTOCOL';
+    return true;
+  }
+
+  cycleWingmanTactic() {
+    const tactics = ['balanced', 'attack', 'guard'];
+    const index = tactics.indexOf(this.wingmanTactic);
+    this.setWingmanTactic(tactics[(index + 1) % tactics.length]);
+    return this.wingmanTactic;
+  }
+
   selectWingmanTarget(wingman) {
     const maxEngagementRange = 145;
-    const leaderPriority = wingman.role === 'hunter' ? 28 : 18;
+    const leaderPriority = (wingman.role === 'hunter' ? 28 : 18) + (this.wingmanTactic === 'attack' ? 24 : 0);
     const playerPosition = this.game?.jet?.position || wingman.group.position;
     const candidates = this.targets
       .filter(target =>
@@ -177,10 +194,11 @@ export class Combat {
         const distance = target.group.position.distanceTo(wingman.group.position);
         const playerThreatDistance = target.group.position.distanceTo(playerPosition);
         const leaderBonus = target.leaderId || target.namedAce ? leaderPriority : 0;
-        const guardianBonus = wingman.role === 'guardian'
-          ? Math.max(0, 32 - playerThreatDistance) * .8
-          : 0;
-        return { target, score: distance - leaderBonus - guardianBonus };
+        const guardBonus = this.wingmanTactic === 'guard'
+          ? Math.max(0, 55 - playerThreatDistance) * 1.05
+          : wingman.role === 'guardian' ? Math.max(0, 32 - playerThreatDistance) * .8 : 0;
+        const attackBonus = this.wingmanTactic === 'attack' ? Math.max(0, 145 - distance) * .08 : 0;
+        return { target, score: distance - leaderBonus - guardBonus - attackBonus };
       });
     candidates.sort((a, b) => a.score - b.score);
     return candidates[0]?.target || null;
@@ -189,8 +207,9 @@ export class Combat {
   calculateWingmanAttackOffset(wingman, target, playerPosition) {
     if (!target) return new THREE.Vector3();
     const formationX = playerPosition.x + wingman.side * wingman.offset;
-    const lateral = THREE.MathUtils.clamp((target.group.position.x - formationX) * .28, -5.5, 5.5);
-    const forward = THREE.MathUtils.clamp((playerPosition.z + 5.5 - target.group.position.z) * .12, 0, 4.5);
+    const attackScale = this.wingmanTactic === 'attack' ? 1.55 : this.wingmanTactic === 'guard' ? .45 : 1;
+    const lateral = THREE.MathUtils.clamp((target.group.position.x - formationX) * .28 * attackScale, -6.5, 6.5);
+    const forward = THREE.MathUtils.clamp((playerPosition.z + 5.5 - target.group.position.z) * .12 * attackScale, 0, 6);
     return new THREE.Vector3(lateral, 0, -forward);
   }
 
@@ -704,10 +723,11 @@ export class Combat {
       const attackOffset = this.calculateWingmanAttackOffset(wingman, target, p);
       wingman.attackX = THREE.MathUtils.damp(wingman.attackX || 0, attackOffset.x, target ? 3.2 : 2.1, dt);
       wingman.attackZ = THREE.MathUtils.damp(wingman.attackZ || 0, attackOffset.z, target ? 2.8 : 1.8, dt);
+      const guardOffset = this.wingmanTactic === 'guard' ? 2.2 : 0;
       const desired = new THREE.Vector3(
         THREE.MathUtils.clamp(formationX + wingman.attackX + wingman.evasionX, p.x - 22, p.x + 22),
         p.y + Math.sin(t * 1.4) * .55,
-        p.z + 5.5 + Math.cos(t) * .6 + wingman.attackZ
+        p.z + 5.5 + guardOffset + Math.cos(t) * .6 + wingman.attackZ
       );
       wingman.group.position.lerp(desired,Math.min(1,dt*(target ? 4.2 : 3.6)));
       const attackBank = target ? THREE.MathUtils.clamp(-wingman.attackX * .025, -.22, .22) : -wingman.side*.08;
@@ -746,7 +766,7 @@ export class Combat {
     }
     this.wingmanShots=this.wingmanShots.filter(shot=>!shot.userData.dead);
     const squadStatus=document.querySelector('#squad-status');
-    if(squadStatus) squadStatus.textContent=this.wingmen.length ? 'SQUADRON // '+this.wingmen.map(w=>w.callsign+' '+w.kills+' KILLS').join(' · ') : 'SQUADRON // NO WINGMEN';
+    if(squadStatus) squadStatus.textContent=this.wingmen.length ? 'SQUADRON // '+this.wingmanTactic.toUpperCase()+' // '+this.wingmen.map(w=>w.callsign+' '+w.kills+' KILLS').join(' · ') : 'SQUADRON // NO WINGMEN';
     this.spawn += dt;
     if (this.game.campaign.index === 0 && this.spawn > 3.5 && this.targets.length < 7) {
       this.spawn = 0;
