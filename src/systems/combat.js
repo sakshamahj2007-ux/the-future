@@ -282,7 +282,7 @@ export class Combat {
     const group = new THREE.Group();
     if (characterId === 'seren-valk') {
       const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.9,roughness:.2,emissive:craft.palette.emissive,emissiveIntensity:.9});
-      const trim = new THREE.MeshBasicMaterial({color:craft.palette.accent});
+      const trim = new THREE.MeshBasicMaterial({color:0x64d7c8});
       const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.72,7.8,6),hull);
       fuselage.rotation.x=-Math.PI/2; group.add(fuselage);
       const canopy = new THREE.Mesh(new THREE.SphereGeometry(.52,12,8),new THREE.MeshStandardMaterial({color:0x171a2c,metalness:.8,roughness:.12,emissive:0x423b70,emissiveIntensity:.8}));
@@ -525,7 +525,7 @@ export class Combat {
           if(this.lockedTarget?.target===target) this.lockedTarget=null;
         }
         const opacity=target.cloakTime>0 ? .13 : 1;
-        target.group.children.forEach(child=>{ if(child.material){child.material.transparent=true; child.material.opacity=opacity; child.material.emissiveIntensity=target.cloakTime>0?.12:.9;} });
+        target.group.children.forEach(child=>{ if(child.material){child.material.transparent=true; child.material.opacity=opacity; child.material.emissiveIntensity=target.cloakTime > 0 ? .12 : .9;} });
         target.ambushCooldown-=dt;
         if(target.cloakTime<=0 && target.ambushCooldown<=0 && target.group.position.z<-25){
           target.ambushCooldown=6.8;
