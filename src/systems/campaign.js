@@ -17,11 +17,16 @@ export class Campaign {
     this.complete = false;
     this.startedAt = 0;
     this.extraction = null;
+    this.kills = 0;
+    this.startedAt = 0;
+    this.ended = false;
   }
 
   start() {
     this.reset();
     this.startedAt = this.game.clock.elapsedTime;
+    this.ended = false;
+    this.kills = 0;
     this.render('MISSION 01 // DESTROY 5 HOSTILE DRONES');
   }
 
@@ -35,6 +40,7 @@ export class Campaign {
   onDroneDestroyed() {
     if (this.complete || this.index !== 0) return;
     this.progress++;
+    this.kills++;
     this.render('MISSION 01 // HOSTILES DESTROYED ' + this.progress + ' / ' + this.missions[0].target);
     if (this.progress >= this.missions[0].target) {
       this.game.awardMission('drones', 150);
@@ -83,8 +89,16 @@ export class Campaign {
     if (this.complete) return;
     if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
     this.extraction = null;
+    this.finish(false, 'EXTRACTION MISSED');
+  }
+
+  finish(success, reason) {
+    if (this.ended) return;
+    this.ended = true;
     this.game.paused = true;
-    this.render('EXTRACTION MISSED // SORTIE FAILED');
+    const seconds = Math.max(0, Math.floor(this.game.clock.elapsedTime - this.startedAt));
+    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.kills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name };
+    dispatchEvent(new CustomEvent('sortie-ended', { detail: result }));
     dispatchEvent(new Event('game-pause'));
   }
 
@@ -93,8 +107,6 @@ export class Campaign {
     this.complete = true;
     this.game.awardMission('extraction', 500);
     if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
-    this.render('CAMPAIGN COMPLETE // FRONTIER SECURED');
-    this.game.paused = true;
-    dispatchEvent(new Event('game-pause'));
+    this.finish(true, 'FRONTIER SECURED');
   }
 }
