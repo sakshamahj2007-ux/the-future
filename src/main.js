@@ -60,3 +60,34 @@ document.querySelector('#close-brief').addEventListener('click', () => brief.cla
 document.querySelector('#resume').addEventListener('click', () => { game.resume(); pause.classList.add('hidden'); });
 window.addEventListener('game-pause', () => pause.classList.remove('hidden'));
 window.addEventListener('game-resume', () => pause.classList.add('hidden'));
+
+const results = document.querySelector('#results');
+const resultTitle = document.querySelector('#result-title');
+const resultDetails = document.querySelector('#result-details');
+window.addEventListener('sortie-ended', event => {
+  const r = event.detail;
+  resultTitle.textContent = r.success ? 'FRONTIER SECURED' : 'SORTIE FAILED';
+  resultDetails.innerHTML = [
+    '<span>OUTCOME</span><b>' + r.reason + '</b>',
+    '<span>AIRFRAME</span><b>' + r.aircraft + '</b>',
+    '<span>HOSTILES DESTROYED</span><b>' + r.kills + '</b>',
+    '<span>FINAL SCORE</span><b>' + String(r.score).padStart(6, '0') + '</b>',
+    '<span>FLIGHT TIME</span><b>' + Math.floor(r.seconds / 60) + ':' + String(r.seconds % 60).padStart(2, '0') + '</b>'
+  ].map(x => '<div>' + x + '</div>').join('');
+  pause.classList.add('hidden');
+  results.classList.remove('hidden');
+});
+document.querySelector('#replay').addEventListener('click', () => {
+  results.classList.add('hidden');
+  pause.classList.add('hidden');
+  game.resetSortie();
+  hud.classList.remove('hidden');
+  game.start();
+});
+document.querySelector('#return-menu').addEventListener('click', () => {
+  results.classList.add('hidden');
+  pause.classList.add('hidden');
+  hud.classList.add('hidden');
+  menu.classList.remove('hidden');
+  game.resetSortie();
+});
