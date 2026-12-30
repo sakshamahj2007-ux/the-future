@@ -28,7 +28,11 @@ export class PilotAbilityController {
     if (!this.ability || this.cooldown > 0 || this.active > 0 || !this.game.running || this.game.paused) return false;
     this.active = this.ability.duration;
     this.cooldown = this.ability.cooldown;
-    if (this.ability.modifiers.enemyFireSuppressed) this.game.combat?.clearEnemyShots(26);
+    if (this.ability.modifiers.enemyFireSuppressed) {
+      const disrupted = this.game.combat?.clearEnemyShots(26) || 0;
+      this.game.pilotTrial?.record('empShots', disrupted);
+    }
+    this.game.pilotTrial?.record('ability');
     const warning = document.querySelector('#warning');
     if (warning) warning.textContent = this.ability.name + ' // ACTIVE';
     this.render();
