@@ -50,7 +50,7 @@ test('CROW VECTOR spawns only after REAPER is defeated and Mission 1 has enough 
   const combat = Object.create(Combat.prototype);
   const reaper = { namedAce: { callsign: 'REAPER' }, hp: 14 };
   const spawned = [];
-  combat.game = { campaign: { index: 0, progress: 4 } };
+  combat.game = { campaign: { index: 0, progress: 4, isLeaderResolved: () => false } };
   combat.targets = [reaper];
   combat.namedAceSpawned = true;
   combat.crowEncounterStarted = false;
