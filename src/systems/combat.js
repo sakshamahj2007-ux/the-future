@@ -207,9 +207,34 @@ export class Combat {
     if(warning) warning.textContent='SQUADRON CHECK // NOVA AND RAZOR ON YOUR WING';
   }
 
+  findIncomingWingmanThreat(wingman, lookAhead = .72) {
+    let threat = null;
+    let closestDistance = Infinity;
+    const position = wingman.group.position;
+    for (const shot of this.enemyShots) {
+      if (shot.userData.dead) continue;
+      const velocity = shot.userData.velocity;
+      const relative = shot.position.clone().sub(position);
+      let time = 0;
+      if (velocity && velocity.lengthSq() > 1e-6) {
+        time = THREE.MathUtils.clamp(-relative.dot(velocity) / velocity.lengthSq(), 0, lookAhead);
+      }
+      const closest = relative.clone();
+      if (velocity) closest.addScaledVector(velocity, time);
+      const distance = closest.length();
+      if (distance < 6.5 && distance < closestDistance) {
+        closestDistance = distance;
+        threat = { shot, closestPoint: position.clone().add(closest), time, distance };
+      }
+    }
+    return threat;
+  }
+
   calculateWingmanEvasion(wingman, incoming) {
-    const side = Math.sign(wingman.group.position.x - incoming.position.x) || wingman.side || 1;
-    return side * 4.2 * (wingman.evasionStrength || 1);
+    const separation = wingman.group.position.x - (incoming.closestPoint?.x ?? incoming.position.x);
+    const velocitySide = incoming.userData?.velocity ? -Math.sign(incoming.userData.velocity.x) : 0;
+    const side = Math.sign(separation) || velocitySide || wingman.side || 1;
+    return THREE.MathUtils.clamp(side * 4.2 * (wingman.evasionStrength || 1), -7.5, 7.5);
   }
 
   damageWingman(wingman, damage = 1) {
@@ -655,17 +680,20 @@ export class Combat {
       }
       const p=this.game.jet.position;
       const t=this.game.clock.elapsedTime+wingman.phase;
-      // Wingmen break laterally when a hostile projectile passes close to their flight path.
+      // Predict the projectile's closest approach instead of reacting only to its current distance.
       wingman.evasionTimer = Math.max(0, wingman.evasionTimer - dt);
-      const incoming = this.enemyShots
-        .filter(shot => !shot.userData.dead && shot.position.distanceTo(wingman.group.position) < 11)
-        .sort((a,b) => a.position.distanceTo(wingman.group.position) - b.position.distanceTo(wingman.group.position))[0];
-      if (incoming && wingman.evasionTimer <= 0) {
-        wingman.evasionX = this.calculateWingmanEvasion(wingman,incoming);
-        wingman.evasionTimer = .72;
+      const threat = this.findIncomingWingmanThreat(wingman);
+      if (threat && wingman.evasionTimer <= 0) {
+        wingman.evasionX = this.calculateWingmanEvasion(wingman, threat);
+        wingman.evasionTimer = THREE.MathUtils.clamp(.38 + threat.time * .55, .38, .78);
       }
-      if (wingman.evasionTimer <= 0) wingman.evasionX = THREE.MathUtils.damp(wingman.evasionX,0,4,dt);
-      const desired=new THREE.Vector3(p.x+wingman.side*(wingman.offset+Math.sin(t*.8)*1.2)+wingman.evasionX,p.y+Math.sin(t*1.4)*.55,p.z+5.5+Math.cos(t)*.6);
+      if (wingman.evasionTimer <= 0) wingman.evasionX = THREE.MathUtils.damp(wingman.evasionX, 0, 2.8, dt);
+      const formationX = p.x + wingman.side * (wingman.offset + Math.sin(t * .8) * 1.2);
+      const desired = new THREE.Vector3(
+        THREE.MathUtils.clamp(formationX + wingman.evasionX, p.x - 22, p.x + 22),
+        p.y + Math.sin(t * 1.4) * .55,
+        p.z + 5.5 + Math.cos(t) * .6
+      );
       wingman.group.position.lerp(desired,Math.min(1,dt*3.6));
       wingman.group.rotation.z=THREE.MathUtils.damp(wingman.group.rotation.z,-wingman.side*.08,3,dt);
       wingman.fire-=dt;
