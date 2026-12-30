@@ -886,7 +886,7 @@ export class Combat {
           shot.userData.dead = true;
           this.game.scene.remove(shot);
           if (target.hp <= 0) {
-            this.game.pilotTrial?.record('cannonKill');
+            if (!target.decoy) this.game.pilotTrial?.record('cannonKill');
             this.createExplosion(target.group.position.clone(), 0xff8a62, .85);
             this.game.scene.remove(target.group);
             if (target.decoy) this.addScore(10); else { this.addScore(target.namedAce ? 500 : 100); this.totalKills++; }
