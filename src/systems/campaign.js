@@ -216,7 +216,7 @@ export class Campaign {
     if (!success) this.clearRescueConvoy();
     this.game.paused = true;
     const seconds = Math.max(0, Math.floor(this.game.clock.elapsedTime - this.startedAt));
-    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.game.combat.totalKills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name, escapedLeaders: [...this.consequences.escapedLeaders], defeatedLeaders: [...this.consequences.defeatedLeaders], missionOutcomes: { ...this.consequences.missionOutcomes } };
+    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.game.combat.totalKills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name, escapedLeaders: [...this.consequences.escapedLeaders], defeatedLeaders: [...this.consequences.defeatedLeaders], missionOutcomes: { ...this.consequences.missionOutcomes }, relationships: Object.fromEntries(['nyra-voss','razor-wing','elara-quinn','darius-kane'].map(id => [id, { trust: this.game.relationships?.getTrust(id) || 0, stage: this.game.relationships?.getRelationshipStage(id) || 'UNTESTED' }])) };
     dispatchEvent(new CustomEvent('sortie-ended', { detail: result }));
     dispatchEvent(new Event('game-pause'));
   }
