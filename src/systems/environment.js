@@ -144,7 +144,10 @@ export function buildCanyon(scene) {
     color: 0x176c72, metalness: .12, roughness: .24, clearcoat: .9,
     clearcoatRoughness: .12, transparent: true, opacity: .96
   });
-  let waterShader = null;\n  waterMaterial.onBeforeCompile = shader => {\n    waterShader = shader;\n    shader.uniforms.uRiverTime = { value: 0 };
+  let waterShader = null;
+  waterMaterial.onBeforeCompile = shader => {
+    waterShader = shader;
+    shader.uniforms.uRiverTime = { value: 0 };
     shader.vertexShader = shader.vertexShader.replace(
       '#include <common>',
       '#include <common>
@@ -202,5 +205,10 @@ diffuseColor.rgb *= 0.94 + riverRipple * 0.045;'
   const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: 0xf0d5b3, size: .13, transparent: true, opacity: .25, depthWrite: false }));
   group.add(dust);
 
-  return {\n    group, dust,\n    update(dt) {\n      if (waterShader) waterShader.uniforms.uRiverTime.value += dt;\n    }\n  };
+  return {
+    group, dust,
+    update(dt) {
+      if (waterShader) waterShader.uniforms.uRiverTime.value += dt;
+    }
+  };
 }
