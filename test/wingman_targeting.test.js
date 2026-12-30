@@ -31,3 +31,22 @@ test('wingmen return no target when every hostile is outside engagement range', 
   ];
   assert.equal(combat.selectWingmanTarget(wingman), null);
 });
+
+test('wingmen do not chase targets beyond their engagement range', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { group: { position: new THREE.Vector3(0, 0, 0) } };
+  combat.targets = [
+    { hp: 14, leaderId: 'silas-veyr', group: { position: new THREE.Vector3(0, 0, -170) } },
+    { hp: 3, group: { position: new THREE.Vector3(0, 0, -30) } }
+  ];
+  assert.equal(combat.selectWingmanTarget(wingman), combat.targets[1]);
+});
+
+test('leader priority cannot pull wingmen away from a much closer valid target', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { group: { position: new THREE.Vector3(0, 0, 0) } };
+  const drone = { hp: 3, group: { position: new THREE.Vector3(0, 0, -18) } };
+  const distantAce = { hp: 14, leaderId: 'silas-veyr', group: { position: new THREE.Vector3(0, 0, -55) } };
+  combat.targets = [distantAce, drone];
+  assert.equal(combat.selectWingmanTarget(wingman), drone);
+});
