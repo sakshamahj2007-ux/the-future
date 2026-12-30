@@ -257,15 +257,30 @@ window.addEventListener('sortie-ended', event => {
   recordSortie(game.progression,r);
   renderPilotCareer();
   resultTitle.textContent = r.success ? 'FRONTIER SECURED' : 'SORTIE FAILED';
-  resultDetails.innerHTML = [
-    '<span>OUTCOME</span><b>' + r.reason + '</b>',
-    '<span>AIRFRAME</span><b>' + r.aircraft + '</b>',
-    '<span>HOSTILES DESTROYED</span><b>' + r.kills + '</b>',
-    '<span>FINAL SCORE</span><b>' + String(r.score).padStart(6, '0') + '</b>',
-    '<span>FLIGHT TIME</span><b>' + Math.floor(r.seconds / 60) + ':' + String(r.seconds % 60).padStart(2, '0') + '</b>',
-    '<span>PILOT QUALIFICATION</span><b>' + (r.pilotTrial?.complete ? 'QUALIFIED // ' : 'INCOMPLETE // ') + (r.pilotTrial?.title || 'NO TRIAL') + '</b>',
-    ...(r.pilotQualified ? ['<span>QUALIFICATION REWARD</span><b>+200 CREDITS // PILOT RECORD UPDATED</b>'] : [])
-  ].map(x => '<div>' + x + '</div>').join('');
+  const reportRows = [
+    ['MISSION', r.mission || 'UNKNOWN OPERATION'],
+    ['OUTCOME', r.reason],
+    ['AIRFRAME', r.aircraft],
+    ['HOSTILES DESTROYED', r.kills],
+    ['FINAL SCORE', String(r.score).padStart(6, '0')],
+    ['FLIGHT TIME', Math.floor(r.seconds / 60) + ':' + String(r.seconds % 60).padStart(2, '0')],
+    ['FLIGHT TUTORIAL', r.missionTutorial?.complete ? 'COMPLETE' : 'INCOMPLETE'],
+    ['PILOT QUALIFICATION', (r.pilotTrial?.complete ? 'QUALIFIED // ' : 'INCOMPLETE // ') + (r.pilotTrial?.title || 'NO TRIAL')],
+    ['ENEMY LEADERS DEFEATED', (r.defeatedLeaders || []).join(', ') || 'NONE'],
+    ['ENEMY LEADERS ESCAPED', (r.escapedLeaders || []).join(', ') || 'NONE'],
+    ['MISSION CONSEQUENCES', Object.entries(r.missionOutcomes || {}).map(([id, outcome]) => id + ': ' + outcome).join(' · ') || 'NO RECORDED OUTCOME'],
+    ...(r.pilotQualified ? [['QUALIFICATION REWARD', '+200 CREDITS // PILOT RECORD UPDATED']] : [])
+  ];
+  resultDetails.replaceChildren();
+  for (const [label, value] of reportRows) {
+    const row = document.createElement('div');
+    const heading = document.createElement('span');
+    const detail = document.createElement('b');
+    heading.textContent = label;
+    detail.textContent = String(value ?? '—');
+    row.append(heading, detail);
+    resultDetails.append(row);
+  }
   pause.classList.add('hidden');
   results.classList.remove('hidden');
 });
