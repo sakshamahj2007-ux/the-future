@@ -107,7 +107,7 @@ export function buildCanyon(scene) {
       '#include <common>\nvarying vec3 vRiverWorld;'
     ).replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;\ntransformed.y += sin(position.x * 0.34 + position.y * 0.2) * 0.10 + sin(position.y * 0.16) * 0.07;'
+      '#include <begin_vertex>\nvRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;\ntransformed.z += sin(position.x * 0.34 + position.y * 0.2) * 0.10 + sin(position.y * 0.16) * 0.07;'
     );
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <common>',
