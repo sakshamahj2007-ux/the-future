@@ -20,6 +20,9 @@ export class Combat {
     this.missileAmmo = this.game.missileCapacity || 6;
     this.lockedTarget = null;
     this.flareCooldown = 0;
+    this.wingmen = [];
+    this.wingmanShots = [];
+    this.wingmenSpawned = false;
   }
 
   deployFlares() {
@@ -101,6 +104,33 @@ export class Combat {
     this.totalKills = 0;
     for (const missile of this.missiles) this.game.scene.remove(missile.mesh);
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
+    for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
+    for (const shot of this.wingmanShots) this.game.scene.remove(shot);
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false;
+  }
+
+  spawnWingmen() {
+    const roster = [
+      {name:'Nyra Voss',callsign:'NOVA',color:0xb58cff,side:-1,offset:7},
+      {name:'Kade Mercer',callsign:'RAZOR',color:0xff8068,side:1,offset:7}
+    ];
+    for (const pilot of roster) {
+      const group = new THREE.Group();
+      const hull = new THREE.MeshStandardMaterial({color:pilot.color,metalness:.72,roughness:.28,emissive:pilot.color,emissiveIntensity:.22});
+      const body = new THREE.Mesh(new THREE.ConeGeometry(.48,2.7,6),hull);
+      body.rotation.x=-Math.PI/2; group.add(body);
+      const wings = new THREE.Mesh(new THREE.BoxGeometry(3.2,.12,.85),hull);
+      wings.position.z=.12; group.add(wings);
+      for (const side of [-1,1]) {
+        const engine = new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,.65,8),new THREE.MeshBasicMaterial({color:pilot.color}));
+        engine.rotation.x=Math.PI/2; engine.position.set(side*.72,.02,.85); group.add(engine);
+      }
+      this.game.scene.add(group);
+      this.wingmen.push({group,...pilot,fire:1.2+Math.random(),phase:Math.random()*6});
+    }
+    this.wingmenSpawned = true;
+    const warning=document.querySelector('#warning');
+    if(warning) warning.textContent='SQUADRON CHECK // NOVA AND RAZOR ON YOUR WING';
   }
 
   addScore(points) {
@@ -221,6 +251,41 @@ export class Combat {
       if (t >= 1) { this.game.scene.remove(effect.group); effect.dead = true; }
     }
     this.effects = this.effects.filter(effect => !effect.dead);
+    if (this.game.running && !this.wingmenSpawned) this.spawnWingmen();
+    for (const wingman of this.wingmen) {
+      const p=this.game.jet.position;
+      const t=this.game.clock.elapsedTime+wingman.phase;
+      const desired=new THREE.Vector3(p.x+wingman.side*(wingman.offset+Math.sin(t*.8)*1.2),p.y+Math.sin(t*1.4)*.55,p.z+5.5+Math.cos(t)*.6);
+      wingman.group.position.lerp(desired,Math.min(1,dt*2.8));
+      wingman.group.rotation.z=THREE.MathUtils.damp(wingman.group.rotation.z,-wingman.side*.08,3,dt);
+      wingman.fire-=dt;
+      const target=this.targets.filter(item=>item.hp>0&&item.group.position.z<-12).sort((a,b)=>a.group.position.distanceTo(wingman.group.position)-b.group.position.distanceTo(wingman.group.position))[0];
+      if(target&&wingman.fire<=0){
+        wingman.fire=2.1+Math.random()*.7;
+        const shot=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),new THREE.MeshBasicMaterial({color:wingman.color}));
+        shot.position.copy(wingman.group.position); shot.userData.target=target; shot.userData.velocity=target.group.position.clone().sub(shot.position).normalize().multiplyScalar(150);
+        this.game.scene.add(shot); this.wingmanShots.push(shot);
+      }
+    }
+    for(const shot of this.wingmanShots){
+      shot.position.addScaledVector(shot.userData.velocity,dt);
+      const target=shot.userData.target;
+      if(!target||target.hp<=0||!this.targets.includes(target)||shot.position.distanceTo(target.group.position)<2.4){
+        if(target&&target.hp>0&&this.targets.includes(target)&&shot.position.distanceTo(target.group.position)<2.4){
+          target.hp-=1;
+          target.group.children[0].material.emissiveIntensity=2.1;
+          if(target.hp<=0){
+            this.createExplosion(target.group.position.clone(),0x9b8cff,.7);
+            this.game.scene.remove(target.group);
+            this.addScore(50); this.totalKills++; this.game.campaign.onDroneDestroyed();
+          }
+        }
+        this.game.scene.remove(shot); shot.userData.dead=true;
+      } else if(shot.position.distanceTo(this.game.jet.position)>260){
+        this.game.scene.remove(shot); shot.userData.dead=true;
+      }
+    }
+    this.wingmanShots=this.wingmanShots.filter(shot=>!shot.userData.dead);
     this.spawn += dt;
     if (this.game.campaign.index === 0 && this.spawn > 3.5 && this.targets.length < 7) {
       this.spawn = 0;
