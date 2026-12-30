@@ -9,6 +9,7 @@ export class Combat {
     this.enemyShots = [];
     this.targets = [];
     this.spawn = 0;
+    this.missionOneSpawnIndex = 0;
     this.enemyFire = 1.5;
     this.boss = null;
     this.bossHp = 0;
@@ -150,6 +151,7 @@ export class Combat {
     this.bossMaxHp = 0;
     this.bossTimer = 0;
     this.spawn = 0;
+    this.missionOneSpawnIndex = 0;
     this.enemyFire = 1.5;
     this.cooldown = 0;
     this.flareCooldown = 0;
@@ -314,7 +316,12 @@ export class Combat {
     this.shots.push(mesh);
   }
 
-  spawnDrone() {
+  getMissionOneWaveArchetype(index) {
+    const wave = ['RAPTOR','VIPER','VIPER','MARAUDER','WRAITH','RAPTOR','MARAUDER','VIPER'];
+    return wave[Math.max(0, index) % wave.length];
+  }
+
+  spawnDrone(archetypeId = null) {
     const group = new THREE.Group();
     const archetypes = [
       { id:'RAPTOR', hp:3, speed:17, fireRate:[1.7,3.0], color:0xb54e3d, emissive:0x3b1008, scale:1.0, style:'interceptor' },
@@ -323,7 +330,7 @@ export class Combat {
       { id:'WRAITH', hp:3, speed:13, fireRate:[2.0,3.4], color:0x4d7181, emissive:0x102d39, scale:.95, style:'stealth' },
       { id:'REAPER', hp:4, speed:16, fireRate:[1.1,2.0], color:0xa43e56, emissive:0x4c0c20, scale:1.08, style:'ace' }
     ];
-    const archetype = archetypes[Math.floor(Math.random() * archetypes.length)];
+    const archetype = archetypes.find(item => item.id === archetypeId) || archetypes[Math.floor(Math.random() * archetypes.length)];
     const mat = new THREE.MeshStandardMaterial({
       color: archetype.color, metalness: .78, roughness: archetype.style === 'stealth' ? .18 : .3,
       emissive: archetype.emissive, emissiveIntensity: 1.1
@@ -771,9 +778,18 @@ export class Combat {
     const squadStatus=document.querySelector('#squad-status');
     if(squadStatus) squadStatus.textContent=this.wingmen.length ? 'SQUADRON // '+this.wingmanTactic.toUpperCase()+' // '+this.wingmen.map(w=>w.callsign+' '+w.kills+' KILLS').join(' · ') : 'SQUADRON // NO WINGMEN';
     this.spawn += dt;
-    if (this.game.campaign.index === 0 && this.spawn > 3.5 && this.targets.length < 7) {
+    if (this.game.campaign.index === 0 && this.spawn > (this.missionOneSpawnIndex === 0 ? 1.8 : 3.7) && this.targets.length < 7 && this.game.campaign.progress < 6) {
       this.spawn = 0;
-      this.spawnDrone();
+      const waveIndex = this.missionOneSpawnIndex++;
+      const archetypeId = this.getMissionOneWaveArchetype(waveIndex);
+      this.spawnDrone(archetypeId);
+      if (waveIndex === 0) {
+        this.game.dialogue?.show('NOVA // WINGMAN', 'First hostile element ahead. Raptors are quick—keep your spacing and let us split their formation.', 4800);
+      } else if (waveIndex === 3) {
+        this.game.dialogue?.show('RAZOR // WINGMAN', 'Heavy Marauder in the next group. Its armour is thicker; concentrate fire and do not waste a missile.', 5200);
+      } else if (waveIndex === 5) {
+        this.game.dialogue?.show('COMMANDER DARIUS KANE', 'Hostile formation is breaking. Keep pressure on them. The enemy ace is moving to intercept.', 5200);
+      }
     }
 
     for (const target of this.targets) target.commandShielded = false;
