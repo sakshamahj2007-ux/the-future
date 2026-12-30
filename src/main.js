@@ -245,7 +245,8 @@ window.addEventListener('sortie-ended', event => {
     '<span>AIRFRAME</span><b>' + r.aircraft + '</b>',
     '<span>HOSTILES DESTROYED</span><b>' + r.kills + '</b>',
     '<span>FINAL SCORE</span><b>' + String(r.score).padStart(6, '0') + '</b>',
-    '<span>FLIGHT TIME</span><b>' + Math.floor(r.seconds / 60) + ':' + String(r.seconds % 60).padStart(2, '0') + '</b>'
+    '<span>FLIGHT TIME</span><b>' + Math.floor(r.seconds / 60) + ':' + String(r.seconds % 60).padStart(2, '0') + '</b>',
+    '<span>PILOT QUALIFICATION</span><b>' + (r.pilotTrial?.complete ? 'QUALIFIED // ' : 'INCOMPLETE // ') + (r.pilotTrial?.title || 'NO TRIAL') + '</b>'
   ].map(x => '<div>' + x + '</div>').join('');
   pause.classList.add('hidden');
   results.classList.remove('hidden');
