@@ -1,0 +1,12 @@
+import * as THREE from 'three';
+export class Combat{
+ constructor(game){this.game=game;this.cooldown=0;this.shots=[];this.targets=[];this.spawn=0;this.boss=null;this.bossTimer=0;}
+ fire(dt){this.cooldown-=dt;if(this.cooldown>0)return;this.cooldown=.105;const mesh=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0x7affed}));mesh.position.copy(this.game.jet.position);mesh.position.z-=4;this.game.scene.add(mesh);this.shots.push(mesh);}
+ update(dt){this.spawn+=dt;if(this.spawn>3.5&&this.targets.length<7){this.spawn=0;const group=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0xb54e3d,metalness:.7,roughness:.3,emissive:0x3b1008});const core=new THREE.Mesh(new THREE.OctahedronGeometry(1.2,1),mat);group.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.7,.08,8,20),new THREE.MeshBasicMaterial({color:0xff7653}));group.add(ring);group.position.set(THREE.MathUtils.randFloat(-13,13),THREE.MathUtils.randFloat(-2,10),-180);this.game.scene.add(group);this.targets.push({group,hp:3});}
+ for(const s of this.shots){s.position.z-=360*dt;if(s.position.z< -230){this.game.scene.remove(s);s.userData.dead=true;}for(const t of this.targets){if(t.hp>0&&s.position.distanceTo(t.group.position)<2.3){t.hp=0;t.group.visible=false;s.userData.dead=true;this.game.scene.remove(t.group);this.game.score=(this.game.score||0)+100;document.querySelector('#objective').textContent='TARGET DESTROYED // +100';}}}
+ this.shots=this.shots.filter(s=>!s.userData.dead);this.targets=this.targets.filter(t=>t.group.visible);
+ this.bossTimer+=dt;if(this.bossTimer>48&&!this.boss){this.spawnBoss();}
+ if(this.boss){this.boss.position.z+=45*dt;this.boss.position.x=Math.sin(this.bossTimer)*5;if(this.boss.position.z>18){this.game.scene.remove(this.boss);this.boss=null;this.bossTimer=0;}}
+ }
+ spawnBoss(){const b=new THREE.Group(),hull=new THREE.MeshStandardMaterial({color:0x344653,metalness:.85,roughness:.32});const body=new THREE.Mesh(new THREE.BoxGeometry(17,5,27),hull);b.add(body);for(const x of [-7,7]){const pod=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2,8,16),new THREE.MeshStandardMaterial({color:0x273d4a,emissive:0x164e62}));pod.rotation.z=Math.PI/2;pod.position.set(x,0,1);b.add(pod);const glow=new THREE.PointLight(0x54ddff,4,25);glow.position.set(x,0,2);b.add(glow);}b.position.set(0,8,-220);this.game.scene.add(b);this.boss=b;document.querySelector('#objective').textContent='WARNING // HEAVY CARRIER DETECTED';document.querySelector('#warning').textContent='HOSTILE CAPITAL AIRSHIP APPROACHING';}
+}
