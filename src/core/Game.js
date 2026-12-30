@@ -71,7 +71,10 @@ export class Game {
     this.boost = 100;
     this.cameraMode = 0;
     this.hitShake = 0;
-    this.scene.add(new THREE.HemisphereLight(0xc6d9df, 0x1b2425, 1.35));\n    const canyonFill = new THREE.DirectionalLight(0x8bb7c0, 0.72);\n    canyonFill.position.set(90, 42, -160);\n    this.scene.add(canyonFill);
+    this.scene.add(new THREE.HemisphereLight(0xc6d9df, 0x1b2425, 1.35));
+    const canyonFill = new THREE.DirectionalLight(0x8bb7c0, 0.72);
+    canyonFill.position.set(90, 42, -160);
+    this.scene.add(canyonFill);
     const sun = new THREE.DirectionalLight(0xffd2a0, 2.65);
     sun.position.set(-80, 130, 40);
     sun.castShadow = true;
