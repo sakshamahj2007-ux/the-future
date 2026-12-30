@@ -36,6 +36,25 @@ export class Combat {
     this.effects.push({ group, flash, points, velocities, age: 0, duration: .48 });
   }
 
+  reset() {
+    for (const item of [...this.shots, ...this.enemyShots, ...this.targets.map(t => t.group)]) this.game.scene.remove(item);
+    if (this.boss) this.game.scene.remove(this.boss);
+    for (const effect of this.effects) this.game.scene.remove(effect.group);
+    this.shots = [];
+    this.enemyShots = [];
+    this.targets = [];
+    this.effects = [];
+    this.boss = null;
+    this.bossHp = 0;
+    this.bossMaxHp = 0;
+    this.bossTimer = 0;
+    this.spawn = 0;
+    this.enemyFire = 1.5;
+    this.cooldown = 0;
+    this.score = 0;
+    this.totalKills = 0;
+  }
+
   addScore(points) {
     this.score += points;
     this.game.score = this.score;
