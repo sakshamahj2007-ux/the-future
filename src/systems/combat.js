@@ -185,8 +185,8 @@ export class Combat {
 
   spawnWingmen() {
     const roster = [
-      {name:'Nyra Voss',callsign:'NOVA',color:0xb58cff,side:-1,offset:7},
-      {name:'Kade Mercer',callsign:'RAZOR',color:0xff8068,side:1,offset:7}
+      {name:'Nyra Voss',callsign:'NOVA',color:0xb58cff,side:-1,offset:6.5,fireInterval:2.45,evasionStrength:1.35},
+      {name:'Kade Mercer',callsign:'RAZOR',color:0xff8068,side:1,offset:8,fireInterval:1.85,evasionStrength:0.9}
     ];
     for (const pilot of roster) {
       const group = new THREE.Group();
@@ -200,7 +200,7 @@ export class Combat {
         engine.rotation.x=Math.PI/2; engine.position.set(side*.72,.02,.85); group.add(engine);
       }
       this.game.scene.add(group);
-      this.wingmen.push({group,...pilot,fire:1.2+Math.random(),phase:Math.random()*6,shotsFired:0,kills:0,hp:3,respawnTimer:0,active:true});
+      this.wingmen.push({group,...pilot,fire:1.2+Math.random(),phase:Math.random()*6,shotsFired:0,kills:0,hp:3,respawnTimer:0,evasionX:0,evasionTimer:0,active:true});
     }
     this.wingmenSpawned = true;
     const warning=document.querySelector('#warning');
@@ -650,13 +650,24 @@ export class Combat {
       }
       const p=this.game.jet.position;
       const t=this.game.clock.elapsedTime+wingman.phase;
-      const desired=new THREE.Vector3(p.x+wingman.side*(wingman.offset+Math.sin(t*.8)*1.2),p.y+Math.sin(t*1.4)*.55,p.z+5.5+Math.cos(t)*.6);
-      wingman.group.position.lerp(desired,Math.min(1,dt*2.8));
+      // Wingmen break laterally when a hostile projectile passes close to their flight path.
+      wingman.evasionTimer = Math.max(0, wingman.evasionTimer - dt);
+      const incoming = this.enemyShots
+        .filter(shot => !shot.userData.dead && shot.position.distanceTo(wingman.group.position) < 11)
+        .sort((a,b) => a.position.distanceTo(wingman.group.position) - b.position.distanceTo(wingman.group.position))[0];
+      if (incoming && wingman.evasionTimer <= 0) {
+        const side = Math.sign(wingman.group.position.x - incoming.position.x) || wingman.side;
+        wingman.evasionX = side * 4.2 * wingman.evasionStrength;
+        wingman.evasionTimer = .72;
+      }
+      if (wingman.evasionTimer <= 0) wingman.evasionX = THREE.MathUtils.damp(wingman.evasionX,0,4,dt);
+      const desired=new THREE.Vector3(p.x+wingman.side*(wingman.offset+Math.sin(t*.8)*1.2)+wingman.evasionX,p.y+Math.sin(t*1.4)*.55,p.z+5.5+Math.cos(t)*.6);
+      wingman.group.position.lerp(desired,Math.min(1,dt*3.6));
       wingman.group.rotation.z=THREE.MathUtils.damp(wingman.group.rotation.z,-wingman.side*.08,3,dt);
       wingman.fire-=dt;
       const target=this.selectWingmanTarget(wingman);
       if(wingman.active && target && wingman.fire<=0){
-        wingman.fire=2.1+Math.random()*.7;
+        wingman.fire=(wingman.fireInterval || 2.1)+Math.random()*.45;
         const shot=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),new THREE.MeshBasicMaterial({color:wingman.color}));
         shot.position.copy(wingman.group.position); shot.userData.target=target; shot.userData.owner=wingman; shot.userData.velocity=target.group.position.clone().sub(shot.position).normalize().multiplyScalar(150); wingman.shotsFired++;
         this.game.scene.add(shot); this.wingmanShots.push(shot);
