@@ -254,7 +254,7 @@ export class Game {
     this.cruiseSpeed = this.aircraft.cruiseSpeed * (1 + levels.engine * 0.05) * pilot.speed;
     this.boostSpeed = this.aircraft.boostSpeed * (1 + levels.engine * 0.05) * pilot.speed * pilot.boost;
     this.weaponLevel = levels.weapon + (pilot.weapon || 0);
-    this.missileCapacity = 6 + (pilot.missiles || 0);
+    this.missileCapacity = 6; // Missile capacity belongs to the selected aircraft/loadout, never pilot skill.
     this.health = Math.min(this.health || this.maxHealth, this.maxHealth);
   }
 
