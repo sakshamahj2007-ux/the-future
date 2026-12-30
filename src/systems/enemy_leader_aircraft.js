@@ -1,4 +1,5 @@
 // Signature aircraft registry for major Dominion leaders and recurring elite pilots.
+// Keep apostrophes in NIGHTJAR's signature inside a double-quoted string so the module parses.
 // These records define faction identity, craft role and tuning. REAPER-IX, DREAD SOVEREIGN, VEIL EMPRESS, IRON TYRANT, NIGHTJAR, CROW VECTOR, FROST LANCE, VESPER WING and REDLINE PROTOTYPE have live combat encounters.
 export const ENEMY_LEADER_AIRCRAFT = {
   'kael-draven': { id:'DS-01', name:'DREAD SOVEREIGN', class:'Command strikecraft', role:'Airborne command node and heavy interception', silhouette:'Broad central fuselage, twin elevated command fins, armoured shoulder nacelles', palette:{primary:0x252b35,accent:0xd4a84f,emissive:0x6e3b19}, combat:{health:30,speed:13,fireRate:[1.5,2.1]}, signature:'Coordinates nearby Dominion units and projects a command shield in later campaign encounters.' },
