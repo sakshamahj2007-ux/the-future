@@ -36,6 +36,8 @@ export class Game {
     this.keys = {};
     this.running = false;
     this.paused = false;
+    this.deploymentIntroRemaining = 0;
+    this.deploymentIntroDuration = 4.2;
     this.selectedAircraftId = localStorage.getItem('future-aircraft') || 'vanguard';
     this.aircraft = AIRCRAFT[this.selectedAircraftId] || AIRCRAFT.vanguard;
     this.progression = loadProgression();
@@ -288,6 +290,7 @@ export class Game {
   bind() {
     addEventListener('keydown', e => {
       this.keys[e.code] = true;
+      if (this.running && this.deploymentIntroRemaining > 0 && (e.code === 'Enter' || e.code === 'Space')) this.deploymentIntroRemaining = 0;
       if (e.code === 'KeyM' && this.running && !this.paused) { this.combat.toggleLock(); if (this.combat.lockedTarget) this.missionTutorial?.record('lock'); }
       if (e.code === 'KeyF' && this.running && !this.paused) this.combat.launchMissile();
       if (e.code === 'KeyG' && this.running && !this.paused) this.combat.deployFlares();
@@ -312,6 +315,8 @@ export class Game {
   start() {
     this.running = true;
     this.paused = false;
+    this.deploymentIntroRemaining = this.deploymentIntroDuration;
+    this.camera.position.set(this.jet.position.x + 13, this.jet.position.y + 9, this.jet.position.z + 23);
     this.health = this.maxHealth;
     this.boost = 100;
     const health = document.querySelector('#health');
@@ -328,6 +333,7 @@ export class Game {
   resetSortie() {
     this.running = false;
     this.paused = false;
+    this.deploymentIntroRemaining = 0;
     this.health = this.maxHealth;
     this.boost = 100;
     this.speed = 0;
@@ -375,6 +381,25 @@ export class Game {
 
   update(dt) {
     if (!this.running || this.paused) return;
+    if (this.deploymentIntroRemaining > 0) {
+      this.deploymentIntroRemaining = Math.max(0, this.deploymentIntroRemaining - dt);
+      const elapsed = this.deploymentIntroDuration - this.deploymentIntroRemaining;
+      const t = THREE.MathUtils.clamp(elapsed / this.deploymentIntroDuration, 0, 1);
+      const eased = t * t * (3 - 2 * t);
+      const start = new THREE.Vector3(this.jet.position.x + 13, this.jet.position.y + 9, this.jet.position.z + 23);
+      const finish = new THREE.Vector3(this.jet.position.x + 0.5, this.jet.position.y + 5.2, this.jet.position.z + 15.5);
+      this.camera.position.copy(start.lerp(finish, eased));
+      this.camera.lookAt(this.jet.position.x * 0.2, this.jet.position.y, this.jet.position.z - 16);
+      this.world.group.position.z += 7 * dt;
+      this.weather.update(dt);
+      const warning = document.querySelector('#warning');
+      if (warning) warning.textContent = 'AEGIS FLIGHT // DEPLOYMENT IN PROGRESS · ENTER / SPACE TO SKIP';
+      if (this.deploymentIntroRemaining === 0) {
+        this.camera.position.set(this.jet.position.x * 0.32, this.jet.position.y + 5, this.jet.position.z + 15);
+        if (warning) warning.textContent = this.campaign.missions[this.campaign.index].title;
+      }
+      return;
+    }
     const k = this.keys;
     const boosting = (k.ShiftLeft || k.ShiftRight) && this.boost > 0;
     this.pilotAbility?.update(dt);
