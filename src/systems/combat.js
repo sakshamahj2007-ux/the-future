@@ -30,6 +30,7 @@ export class Combat {
     this.crowEncounterStarted = false;
     this.frostEncounterStarted = false;
     this.vesperEncounterStarted = false;
+    this.torvanEncounterStarted = false;
   }
 
   deployFlares() {
@@ -115,7 +116,7 @@ export class Combat {
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false; this.vesperEncounterStarted = false;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false; this.vesperEncounterStarted = false; this.torvanEncounterStarted = false;
   }
 
   spawnWingmen() {
@@ -535,6 +536,7 @@ export class Combat {
       this.spawnDrone();
     }
 
+    for (const target of this.targets) target.commandShielded = false;
     for (const target of this.targets) {
       if (target.hp <= 0) continue;
       if (target.decoy) {
@@ -876,7 +878,7 @@ export class Combat {
       this.frostEncounterStarted = true;
       this.spawnLeaderCraft('helena-frost');
     }
-    if (this.game.campaign.index === 1 && this.targets.some(target => target.leaderId === 'torvan-kreel' && target.hp <= 0) && !this.vesperEncounterStarted) {
+    if (this.game.campaign.index === 1 && this.boss && this.torvanEncounterStarted && !this.targets.some(target => target.leaderId === 'torvan-kreel' && target.hp > 0) && !this.vesperEncounterStarted) {
       this.vesperEncounterStarted = true;
       this.spawnLeaderCraft('ilyra-kade');
     }
@@ -886,6 +888,7 @@ export class Combat {
         this.spawnBoss();
         this.spawnLeaderCraft('kael-draven');
         this.spawnLeaderCraft('torvan-kreel');
+        this.torvanEncounterStarted = true;
       }
     }
     if (this.boss) {
