@@ -335,6 +335,7 @@ export class Game {
         button.addEventListener('pointerdown', event => {
           event.preventDefault();
           if (key === 'Enter') { if (this.running && this.deploymentIntroRemaining > 0) this.deploymentIntroRemaining = 0; return; }
+          if (key === 'Escape') { if (this.running) { this.paused = !this.paused; dispatchEvent(new Event(this.paused ? 'game-pause' : 'game-resume')); } return; }
           if (!this.running || this.paused || this.deploymentIntroRemaining > 0) return;
           if (key === 'KeyM') { this.combat.toggleLock(); if (this.combat.lockedTarget) this.missionTutorial?.record('lock'); }
           if (key === 'KeyF') this.combat.launchMissile();
@@ -358,6 +359,7 @@ export class Game {
     addButton(actions, 'ABILITY', 'KeyQ', 'tap');
     addButton(actions, 'SQUAD', 'KeyV', 'tap');
     addButton(actions, 'SKIP', 'Enter', 'tap');
+    addButton(actions, 'PAUSE', 'Escape', 'tap');
     root.append(movement, actions);
     document.body.append(root);
     this.mobileControls = root;
