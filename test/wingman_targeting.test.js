@@ -50,3 +50,17 @@ test('leader priority cannot pull wingmen away from a much closer valid target',
   combat.targets = [distantAce, drone];
   assert.equal(combat.selectWingmanTarget(wingman), drone);
 });
+
+test('hostile projectile pool stays capped and removes the oldest shot', () => {
+  const removed = [];
+  const combat = Object.create(Combat.prototype);
+  combat.game = { scene: { remove: shot => removed.push(shot) } };
+  combat.enemyShots = [];
+  const shots = Array.from({ length: 49 }, () => ({ userData: {} }));
+  for (const shot of shots) combat.addEnemyShot(shot);
+  assert.equal(combat.enemyShots.length, 48);
+  assert.equal(combat.enemyShots[0], shots[1]);
+  assert.equal(combat.enemyShots.at(-1), shots[48]);
+  assert.equal(shots[0].userData.dead, true);
+  assert.deepEqual(removed, [shots[0]]);
+});
