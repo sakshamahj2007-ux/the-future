@@ -625,7 +625,7 @@ export class Combat {
             const player=this.game.jet.position.clone();
             for(const spread of [-1,0,1]){
               const muzzle=target.group.localToWorld(new THREE.Vector3(spread*.8,-.12,3.6));
-              const shot=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshBasicMaterial({color:craft.palette.accent}));
+              const shot=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshBasicMaterial({color:target.archetype.color}));
               shot.position.copy(muzzle);
               shot.userData.velocity=player.clone().add(new THREE.Vector3(spread*4,0,0)).sub(muzzle).normalize().multiplyScalar(94);
               shot.userData.damage=8; this.game.scene.add(shot); this.enemyShots.push(shot);
