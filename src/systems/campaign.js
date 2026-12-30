@@ -97,7 +97,7 @@ export class Campaign {
     this.ended = true;
     this.game.paused = true;
     const seconds = Math.max(0, Math.floor(this.game.clock.elapsedTime - this.startedAt));
-    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.kills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name };
+    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.game.combat.totalKills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name };
     dispatchEvent(new CustomEvent('sortie-ended', { detail: result }));
     dispatchEvent(new Event('game-pause'));
   }
