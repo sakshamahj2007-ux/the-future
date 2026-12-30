@@ -6,6 +6,7 @@ import { Combat } from '../systems/combat.js';
 import { FrontierSystems } from '../systems/frontier.js';
 import { Campaign } from '../systems/campaign.js';
 import { loadProgression, saveProgression } from '../systems/progression.js';
+import { buildHeadquarters } from '../systems/headquarters.js';
 
 export class Game {
   constructor(canvas) {
@@ -50,10 +51,34 @@ export class Game {
     this.combat = new Combat(this);
     this.frontier = new FrontierSystems(this);
     this.campaign = new Campaign(this);
+    this.headquarters = buildHeadquarters(this.scene);
+    this.headquarters.group.visible = false;
+    this.inHeadquarters = false;
     this.bind();
     this.resize();
     addEventListener('resize', () => this.resize());
     this.animate();
+  }
+
+  enterHeadquarters() {
+    if (this.running) return;
+    this.inHeadquarters = true;
+    this.world.group.visible = false;
+    this.jet.visible = false;
+    this.headquarters.group.visible = true;
+    this.camera.position.set(105, 75, 165);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.far = 1800;
+    this.camera.updateProjectionMatrix();
+  }
+
+  leaveHeadquarters() {
+    this.inHeadquarters = false;
+    this.headquarters.group.visible = false;
+    this.world.group.visible = true;
+    this.jet.visible = true;
+    this.camera.position.set(0, 5, 15);
+    this.camera.lookAt(0, 2, -24);
   }
 
   applyUpgrades() {
@@ -196,6 +221,7 @@ export class Game {
     requestAnimationFrame(() => this.animate());
     const dt = Math.min(this.clock.getDelta(), 0.04);
     this.update(dt);
+    if (this.inHeadquarters) this.headquarters.update(dt);
     this.renderer.render(this.scene, this.camera);
   }
 }
