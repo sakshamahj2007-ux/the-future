@@ -272,6 +272,41 @@ export class Combat {
     if (objective) objective.textContent = 'MISSION 01 // REAPER ACE INTERCEPTED · DESTROY 5 HOSTILES';
   }
 
+  spawnLeaderCraft(characterId) {
+    const craft = ENEMY_LEADER_AIRCRAFT[characterId];
+    if (!craft || this.targets.some(target => target.leaderId === characterId)) return;
+    const group = new THREE.Group();
+    const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.88,roughness:.26,emissive:craft.palette.emissive,emissiveIntensity:.75});
+    const trim = new THREE.MeshStandardMaterial({color:craft.palette.accent,metalness:.72,roughness:.24,emissive:craft.palette.emissive,emissiveIntensity:1.2});
+    // DREAD SOVEREIGN: broad command fuselage, raised twin fins and armoured shoulder nacelles.
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.8,1.25,6.4),hull);
+    group.add(body);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(1.25,3.2,5),hull);
+    nose.rotation.x=-Math.PI/2; nose.position.z=-4.45; group.add(nose);
+    for (const side of [-1,1]) {
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(2.3,1.15,3.8),hull);
+      shoulder.position.set(side*2.75,.05,.15); shoulder.rotation.y=side*.12; group.add(shoulder);
+      const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,2.2,10),trim);
+      nacelle.rotation.x=Math.PI/2; nacelle.position.set(side*2.55,.05,2.35); group.add(nacelle);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(.24,2.3,2.2),trim);
+      fin.position.set(side*1.15,1.55,1.1); fin.rotation.z=side*-.13; group.add(fin);
+      const engineGlow = new THREE.PointLight(craft.palette.accent,2.2,12);
+      engineGlow.position.set(side*2.55,.05,3.1); group.add(engineGlow);
+    }
+    const commandArray = new THREE.Mesh(new THREE.OctahedronGeometry(.82,1),trim);
+    commandArray.position.set(0,1.05,-.65); group.add(commandArray);
+    const shieldRing = new THREE.Mesh(new THREE.TorusGeometry(4.6,.09,8,48),new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.7}));
+    shieldRing.rotation.x=Math.PI/2; group.add(shieldRing);
+    group.position.set(0,10,-195);
+    this.game.scene.add(group);
+    const archetype={id:craft.id,hp:craft.combat.health,speed:craft.combat.speed,fireRate:craft.combat.fireRate,color:craft.palette.accent,emissive:craft.palette.emissive,scale:1.35,style:'command'};
+    this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Admiral Kael Draven',namedAce:{name:'Admiral Kael Draven',callsign:'THE ARCHON',craft:craft.name},fire:1.5,phase:2.2,maneuver:0,maneuverTimer:2.4,strafeDir:1,evasion:0,attackRun:false});
+    const warning=document.querySelector('#warning');
+    if(warning) warning.textContent='DOMINION COMMAND // ADMIRAL KAEL DRAVEN · DREAD SOVEREIGN INBOUND';
+    const objective=document.querySelector('#objective');
+    if(objective) objective.textContent='COMMAND SHIP // DESTROY DREAD SOVEREIGN TO DROP CARRIER SHIELD';
+  }
+
   update(dt) {
     this.flareCooldown = Math.max(0, this.flareCooldown - dt);
     const missileStatus = document.querySelector('#missile-status');
@@ -361,7 +396,7 @@ export class Combat {
       target.evasion = Math.max(0, target.evasion - dt);
       const formationPhase = this.game.clock.elapsedTime * 1.15 + target.phase;
       const formationDrift = Math.sin(formationPhase) * 2.4;
-      const agility = target.namedAce ? 2.05 : target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
+      const agility = target.leaderId ? .72 : target.namedAce ? 2.05 : target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
       const attackStrafe = Math.sin(this.game.clock.elapsedTime * (2.1 * agility) + target.maneuver) * (target.attackRun ? (target.namedAce ? 8.2 : 5.5) * agility : 2.8 * agility);
       const evadeOffset = target.evasion > 0 ? target.strafeDir * 9 : 0;
       const desiredX = THREE.MathUtils.clamp(formationDrift + attackStrafe + evadeOffset, -15, 15);
@@ -412,7 +447,10 @@ export class Combat {
             this.game.scene.remove(target.group);
             this.addScore(target.namedAce ? 500 : 100);
             this.totalKills++;
-            if (target.namedAce) { const warning = document.querySelector('#warning'); if (warning) warning.textContent = 'ACE DOWN // SILAS VEYR · REAPER'; }
+            if (target.namedAce) {
+              const warning=document.querySelector('#warning');
+              if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : 'ACE DOWN // SILAS VEYR · REAPER';
+            }
             this.game.campaign.onDroneDestroyed();
             if (this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
           }
@@ -422,6 +460,11 @@ export class Combat {
       if (this.boss && !shot.userData.dead) {
         for (const point of this.boss.userData.weakpoints) {
           if (point.visible && shot.position.distanceTo(point.getWorldPosition(new THREE.Vector3())) < 2.4) {
+            if (this.targets.some(target => target.leaderId === 'kael-draven' && target.hp > 0)) {
+              const warning=document.querySelector('#warning');
+              if(warning) warning.textContent='DREAD SOVEREIGN COMMAND SHIELD // ELIMINATE KAEL DRAVEN';
+              shot.userData.dead=true; this.game.scene.remove(shot); break;
+            }
             point.userData.hp -= 1 + this.game.weaponLevel;
             shot.userData.dead = true;
             this.game.scene.remove(shot);
@@ -468,6 +511,12 @@ export class Combat {
           this.createExplosion(lock.target.group.position.clone(),0xff8a62,1.25);
           this.addScore(100); this.totalKills++; this.game.campaign.onDroneDestroyed();
         } else if (lock.kind === 'core' && this.boss && lock.target.visible) {
+          if (this.targets.some(target => target.leaderId === 'kael-draven' && target.hp > 0)) {
+            const warning=document.querySelector('#warning');
+            if(warning) warning.textContent='MISSILE DEFLECTED // DREAD SOVEREIGN COMMAND SHIELD ACTIVE';
+            this.createExplosion(missile.mesh.position.clone(),0xd4a84f,.8);
+            this.game.scene.remove(missile.mesh); missile.dead=true; continue;
+          }
           lock.target.userData.hp = 0; lock.target.visible = false; this.bossHp -= 3;
           this.createExplosion(targetPosition,0xff684e,.9);
           if (this.bossHp <= 0) this.destroyBoss();
@@ -494,7 +543,10 @@ export class Combat {
 
     if (this.game.campaign.index === 1) {
       this.bossTimer += dt;
-      if (!this.boss && this.bossTimer > 4) this.spawnBoss();
+      if (!this.boss && this.bossTimer > 4) {
+        this.spawnBoss();
+        this.spawnLeaderCraft('kael-draven');
+      }
     }
     if (this.boss) {
       this.boss.position.z += 15 * dt;
