@@ -6,7 +6,7 @@ export class Campaign {
     this.missions = [
       { id: '01', title: 'SHATTERED HORIZON', brief: 'Clear the hostile drone screen and secure the canyon approach.', target: 5 },
       { id: '02', title: 'IRON WRAITH', brief: 'Destroy all five exposed cores on the capital airship.', target: 1 },
-      { id: '03', title: 'LAST LIGHT', brief: 'Hold the frontier and reach extraction.', target: 1 }
+      { id: '03', title: 'LAST LIGHT', brief: 'Escort the civilian evacuation transport to the extraction gate.', target: 1 }
     ];
     this.reset();
   }
@@ -18,6 +18,7 @@ export class Campaign {
     this.complete = false;
     this.startedAt = 0;
     this.extraction = null;
+    this.rescueConvoy = null;
     this.kills = 0;
     this.ended = false;
   }
@@ -65,12 +66,62 @@ export class Campaign {
     gate.position.set(0, 4, this.extraction.z);
     this.game.scene.add(gate);
     this.extraction.group = gate;
+
+    // Civilian evacuation transport: a visible mission-critical allied craft.
+    const convoy = new THREE.Group();
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x718b91, metalness: 0.62, roughness: 0.38 });
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x183b49, emissive: 0x1b8190, emissiveIntensity: 0.65, metalness: 0.55, roughness: 0.2 });
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.15, 7.2), hullMat);
+    convoy.add(hull);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.8, 6), hullMat);
+    nose.rotation.x = -Math.PI / 2; nose.position.z = -4.5; convoy.add(nose);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.35, .72, 2.6), canopyMat);
+    cabin.position.set(0, .78, -.65); convoy.add(cabin);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(10.5, .2, 1.5), hullMat);
+    wing.position.z = .45; convoy.add(wing);
+    for (const side of [-1, 1]) {
+      const engine = new THREE.Mesh(new THREE.CylinderGeometry(.34, .48, 1.5, 10), new THREE.MeshStandardMaterial({ color: 0x243d47, emissive: 0x164c5c, emissiveIntensity: 1.1 }));
+      engine.rotation.x = Math.PI / 2; engine.position.set(side * 3.65, -.15, 1.5); convoy.add(engine);
+      const nav = new THREE.PointLight(side < 0 ? 0xff554f : 0x55dfff, 1.4, 9);
+      nav.position.set(side * 5.1, .15, .3); convoy.add(nav);
+    }
+    const beacon = new THREE.PointLight(0x6bf5e8, 2.4, 18);
+    beacon.position.y = 1.6; convoy.add(beacon);
+    convoy.position.set(-11, 5, -170);
+    this.game.scene.add(convoy);
+    const escorts = [];
+    for (const side of [-1, 1]) {
+      const escort = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.ConeGeometry(.38, 2.1, 5), new THREE.MeshStandardMaterial({ color: side < 0 ? 0x5bb9d8 : 0xd6b56c, metalness: .7, roughness: .3 }));
+      body.rotation.x = -Math.PI / 2; escort.add(body);
+      const wings = new THREE.Mesh(new THREE.BoxGeometry(2.1, .1, .6), body.material); escort.add(wings);
+      this.game.scene.add(escort); escorts.push({ group: escort, side });
+    }
+    this.rescueConvoy = { group: convoy, escorts, status: 'INBOUND' };
+    const objective = document.querySelector('#objective');
+    if (objective) objective.textContent = 'MISSION 03 // ESCORT EVACUATION TRANSPORT TO EXTRACTION';
+    const warning = document.querySelector('#warning');
+    if (warning) warning.textContent = 'CIVILIAN TRANSPORT // TWO ESCORTS ASSIGNED';
   }
 
   update(dt) {
     if (this.complete || this.index !== 2 || !this.extraction) return;
     this.extraction.z += 24 * dt;
     this.extraction.group.position.z = this.extraction.z;
+    if (this.rescueConvoy) {
+      const convoy = this.rescueConvoy.group;
+      const targetX = Math.sin(this.game.clock.elapsedTime * .34) * 4;
+      convoy.position.x = THREE.MathUtils.damp(convoy.position.x, targetX, 1.1, dt);
+      convoy.position.z = this.extraction.z - 18;
+      convoy.position.y = 5 + Math.sin(this.game.clock.elapsedTime * .8) * .45;
+      convoy.rotation.z = THREE.MathUtils.damp(convoy.rotation.z, -Math.cos(this.game.clock.elapsedTime * .34) * .08, 2, dt);
+      for (const escort of this.rescueConvoy.escorts) {
+        const p = convoy.position;
+        const t = this.game.clock.elapsedTime;
+        escort.group.position.set(p.x + escort.side * (8 + Math.sin(t) * .7), p.y + Math.sin(t * 1.3 + escort.side) * .8, p.z + 5 + Math.cos(t * .8) * 1.4);
+        escort.group.rotation.z = -escort.side * .1;
+      }
+    }
     this.extraction.group.rotation.z += dt * 0.45;
     const gateDistance = this.extraction.group.position.distanceTo(this.game.jet.position);
     if (gateDistance < 11) {
@@ -89,7 +140,15 @@ export class Campaign {
     if (this.complete) return;
     if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
     this.extraction = null;
-    this.finish(false, 'EXTRACTION MISSED');
+    this.clearRescueConvoy();
+    this.finish(false, 'EVACUATION LOST // EXTRACTION MISSED');
+  }
+
+  clearRescueConvoy() {
+    if (!this.rescueConvoy) return;
+    this.game.scene.remove(this.rescueConvoy.group);
+    for (const escort of this.rescueConvoy.escorts) this.game.scene.remove(escort.group);
+    this.rescueConvoy = null;
   }
 
   finish(success, reason) {
@@ -107,6 +166,7 @@ export class Campaign {
     this.complete = true;
     this.game.awardMission('extraction', 500);
     if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
-    this.finish(true, 'FRONTIER SECURED');
+    this.clearRescueConvoy();
+    this.finish(true, 'CIVILIAN EVACUATION SECURED // FRONTIER SECURED');
   }
 }
