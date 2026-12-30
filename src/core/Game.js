@@ -131,9 +131,17 @@ export class Game {
     this.camera.lookAt(this.camera.position.clone().add(look));
     if(k.KeyE&&!this.hqInteractLatch){
       this.hqInteractLatch=true;
-      const person=this.headquarters.findNearbyCrew(this.camera.position,4.5);
+      const person=this.headquarters.findNearbyCrew(this.camera.position,3.6);
+      const station=person ? null : this.headquarters.findNearbyConsole(this.camera.position,4.5);
       const panel=document.querySelector('#hq-interaction');
-      if(panel) panel.textContent=person ? person.userData.name+' // '+person.userData.role+' — “'+person.userData.dialogue+'”' : 'NO CREW MEMBER IN RANGE // Move closer to a staff member.';
+      const consoleReports={
+        command:'STRATEGIC COMMAND // Sector 07 remains contested. Regional command links are online; await mission authorisation from the bridge.',
+        hangar:'FLEET SERVICE // Selected airframe: '+this.aircraft.name+'. Armour '+Math.round(this.health)+' / '+this.maxHealth+'. Hangar crew report all launch lanes ready.',
+        engineering:'REACTOR DIAGNOSTICS // Main propulsion stable. ECLIPSE adaptive-core readings remain classified; engineering recommends continued monitoring.',
+        intel:'INTELLIGENCE ARCHIVE // Dominion activity is rising near Frostline. An unidentified signal appears in several intercepted transmissions.',
+        quarters:'PERSONAL CREW TERMINAL // Pilot records synced. Current aircraft: '+this.aircraft.name+'. Squadron status: active.'
+      };
+      if(panel) panel.textContent=person ? person.userData.name+' // '+person.userData.role+' — “'+person.userData.dialogue+'”' : station ? station.userData.label+' — '+consoleReports[station.userData.kind] : 'NO INTERACTION IN RANGE // Move closer to a crew member or glowing terminal.';
     }
     if(!k.KeyE) this.hqInteractLatch=false;
   }
