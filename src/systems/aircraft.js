@@ -6,28 +6,79 @@ export const AIRCRAFT = {
   bulwark: { name: 'BULWARK // H-03', role: 'HEAVY ASSAULT CRAFT', color: 0xffa36d, maxHealth: 135, cruiseSpeed: 125, boostSpeed: 195, boostDrain: 27, boostRecharge: 20 }
 };
 
+function surface(points, material) {
+  const shape = new THREE.Shape();
+  shape.moveTo(points[0][0], points[0][1]);
+  for (const point of points.slice(1)) shape.lineTo(point[0], point[1]);
+  shape.closePath();
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.castShadow = true;
+  return mesh;
+}
+
 export function createJet(aircraftId = 'vanguard') {
   const aircraft = AIRCRAFT[aircraftId] || AIRCRAFT.vanguard;
   const g = new THREE.Group();
-  const dark = new THREE.MeshStandardMaterial({ color: 0x263d4a, metalness: .82, roughness: .3 });
-  const edge = new THREE.MeshStandardMaterial({ color: aircraft.color, metalness: .65, roughness: .24, emissive: aircraft.color, emissiveIntensity: 1.1 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x173b50, metalness: .55, roughness: .12, transparent: true, opacity: .88 });
-  const body = new THREE.Mesh(new THREE.ConeGeometry(.72, 6.2, 8), dark);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x263d4a, metalness: .84, roughness: .27 });
+  const armour = new THREE.MeshStandardMaterial({ color: 0x526b78, metalness: .78, roughness: .32 });
+  const edge = new THREE.MeshStandardMaterial({ color: aircraft.color, metalness: .62, roughness: .2, emissive: aircraft.color, emissiveIntensity: 1.25 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x173b50, metalness: .55, roughness: .1, transparent: true, opacity: .9 });
+  const bodyLength = aircraftId === 'bulwark' ? 7.1 : aircraftId === 'phantom' ? 6.8 : 6.2;
+  const body = new THREE.Mesh(new THREE.ConeGeometry(aircraftId === 'bulwark' ? .92 : .68, bodyLength, 10), dark);
   body.rotation.x = -Math.PI / 2; body.position.z = -1; body.castShadow = true; g.add(body);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(.34, 1.5, 8), edge);
-  nose.rotation.x = -Math.PI / 2; nose.position.z = -4.6; g.add(nose);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(.3, aircraftId === 'phantom' ? 2.1 : 1.55, 10), edge);
+  nose.rotation.x = -Math.PI / 2; nose.position.z = -4.65; g.add(nose);
+
+  const wingProfiles = {
+    vanguard: [[0,-.2],[.8,-1.0],[3.1,1.0],[2.85,1.75],[.55,1.2],[0,.8]],
+    phantom: [[0,-.25],[.55,-1.2],[4.1,1.15],[3.55,1.55],[.45,.65],[0,.55]],
+    bulwark: [[0,-.25],[1.0,-1.35],[3.55,.15],[3.45,1.85],[1.0,1.5],[0,1.1]]
+  };
+  const profile = wingProfiles[aircraftId] || wingProfiles.vanguard;
   for (const side of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(4.1, .13, 1.65), dark);
-    wing.position.set(side * 1.5, 0, -.7); wing.rotation.y = side * .12; wing.castShadow = true; g.add(wing);
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(.12, .85, 1.15), dark);
-    fin.position.set(side * .45, .45, 1.4); fin.rotation.z = side * .15; g.add(fin);
-    const engine = new THREE.Mesh(new THREE.CylinderGeometry(.22, .3, .65, 12), edge);
-    engine.rotation.x = Math.PI / 2; engine.position.set(side * .43, -.08, 2.15); g.add(engine);
+    const points = profile.map(([x,z]) => [x * side, z]);
+    if (side < 0) points.reverse();
+    const wing = surface(points, dark);
+    wing.position.set(0, -.05, -.35); g.add(wing);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(aircraftId === 'bulwark' ? 2.0 : 1.5, .035, .12), edge);
+    stripe.position.set(side * (aircraftId === 'phantom' ? 2.1 : 1.65), .035, .1); stripe.rotation.y = side * -.2; g.add(stripe);
+
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(.13, aircraftId === 'bulwark' ? 1.1 : .78, aircraftId === 'phantom' ? 1.5 : 1.15), armour);
+    fin.position.set(side * .5, .48, 1.35); fin.rotation.z = side * .12; g.add(fin);
+    const engine = new THREE.Mesh(new THREE.CylinderGeometry(.24, .34, .75, 14), edge);
+    engine.rotation.x = Math.PI / 2; engine.position.set(side * (aircraftId === 'bulwark' ? .62 : .43), -.12, 2.25); g.add(engine);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(.22, 1.5, 12), new THREE.MeshBasicMaterial({ color: aircraft.color, transparent: true, opacity: .72 }));
+    flame.rotation.x = Math.PI / 2; flame.position.set(engine.position.x, -.12, 3.15); flame.scale.set(.65, .6, .65); g.add(flame);
+    g.userData.flames ||= []; g.userData.flames.push(flame);
   }
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(.55, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass);
+
+  if (aircraftId === 'phantom') {
+    for (const side of [-1, 1]) {
+      const canard = surface([[0,-.2],[.55,-.55],[1.35,.15],[.3,.35]], edge);
+      canard.position.set(side * .45, .05, -2.45); g.add(canard);
+    }
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(.16,.16,3.1), edge);
+    spine.position.set(0,.52,-1.2); g.add(spine);
+  } else if (aircraftId === 'bulwark') {
+    const turret = new THREE.Mesh(new THREE.BoxGeometry(1.5,.38,1.25), armour);
+    turret.position.set(0,.48,-.1); g.add(turret);
+    for (const side of [-1,1]) {
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,2.5,12), dark);
+      pod.rotation.x = Math.PI/2; pod.position.set(side*2.45,-.02,-.1); g.add(pod);
+      const muzzle = new THREE.Mesh(new THREE.TorusGeometry(.23,.055,8,14), edge);
+      muzzle.position.set(side*2.45,-.02,-1.38); g.add(muzzle);
+    }
+  } else {
+    const dorsal = new THREE.Mesh(new THREE.BoxGeometry(.42,.18,2.2), armour);
+    dorsal.position.set(0,.46,-.8); g.add(dorsal);
+  }
+
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(.55, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass);
   canopy.scale.set(1, 1.1, 2); canopy.position.set(0, .48, -1.7); g.add(canopy);
-  const glow = new THREE.PointLight(aircraft.color, 3, 9);
-  glow.position.set(0, 0, 2.6); g.add(glow);
+  const glow = new THREE.PointLight(aircraft.color, 3.2, 10);
+  glow.position.set(0, 0, 2.8); g.add(glow);
+  g.userData.glow = glow;
   g.position.set(0, 2, 0);
   return g;
 }
