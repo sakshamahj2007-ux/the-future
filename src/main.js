@@ -2,7 +2,7 @@ import './style.css';
 import { Game } from './core/Game.js';
 import { CHARACTERS, FACTIONS } from './systems/characters.js';
 import { AIRCRAFT, createJet } from './systems/aircraft.js';
-import { UPGRADE_DEFINITIONS, nextUpgradeCost, saveProgression } from './systems/progression.js';
+import { UPGRADE_DEFINITIONS, nextUpgradeCost, saveProgression, recordSortie, pilotRank } from './systems/progression.js';
 
 const game = new Game(document.querySelector('#game'));
 const menu = document.querySelector('#menu');
@@ -88,6 +88,21 @@ document.querySelectorAll('[data-upgrade]').forEach(button => button.addEventLis
 }));
 window.addEventListener('progression-updated', renderProgression);
 renderProgression();
+function renderPilotCareer() {
+  const node=document.querySelector('#pilot-career');
+  if(!node) return;
+  const career=game.progression.career;
+  const rank=pilotRank(career.experience);
+  const hours=Math.floor(career.flightSeconds/3600);
+  const minutes=Math.floor((career.flightSeconds%3600)/60);
+  node.innerHTML=`<div class="career-rank"><span>PILOT RANK</span><b>${rank.name}</b><small>${career.experience.toLocaleString()} XP</small></div>
+    <div class="career-stat"><span>SORTIES</span><b>${career.sorties}</b></div>
+    <div class="career-stat"><span>VICTORIES</span><b>${career.victories}</b></div>
+    <div class="career-stat"><span>HOSTILES</span><b>${career.totalKills}</b></div>
+    <div class="career-stat"><span>BEST SCORE</span><b>${String(career.bestScore).padStart(6,'0')}</b></div>
+    <div class="career-stat"><span>AIR TIME</span><b>${hours}H ${minutes}M</b></div>`;
+}
+renderPilotCareer();
 const hqScreen = document.querySelector('#headquarters');
 document.querySelector('#open-hq').addEventListener('click', () => {
   menu.classList.add('hidden');
@@ -159,6 +174,8 @@ const resultTitle = document.querySelector('#result-title');
 const resultDetails = document.querySelector('#result-details');
 window.addEventListener('sortie-ended', event => {
   const r = event.detail;
+  recordSortie(game.progression,r);
+  renderPilotCareer();
   resultTitle.textContent = r.success ? 'FRONTIER SECURED' : 'SORTIE FAILED';
   resultDetails.innerHTML = [
     '<span>OUTCOME</span><b>' + r.reason + '</b>',
