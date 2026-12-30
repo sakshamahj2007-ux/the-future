@@ -156,14 +156,19 @@ export class Game {
       this.hqLastConsoleKind=station?.userData.kind||null;
       if(person) {
         const key=person.userData.name;
-        const record=this.crewRelationships[key]||{meetings:0,trust:0,flags:[]};
-        record.meetings+=1;
-        record.trust=Math.min(5,record.trust+1);
-        if(!record.flags.includes('MET')) record.flags.push('MET');
-        if(record.meetings>=2&&!record.flags.includes('RECOGNISED')) record.flags.push('RECOGNISED');
-        if(record.meetings>=4&&!record.flags.includes('TRUSTED')) record.flags.push('TRUSTED');
-        this.crewRelationships[key]=record;
-        localStorage.setItem('future-crew-relationships-v1',JSON.stringify(this.crewRelationships));
+        const record=this.crewRelationships[key]||{meetings:0,trust:0,flags:[],lastTalkAt:0};
+        const now=Date.now();
+        const meaningfulVisit=now-(record.lastTalkAt||0)>30000;
+        if(meaningfulVisit){
+          record.meetings+=1;
+          record.trust=Math.min(5,record.trust+1);
+          record.lastTalkAt=now;
+          if(!record.flags.includes('MET')) record.flags.push('MET');
+          if(record.meetings>=2&&!record.flags.includes('RECOGNISED')) record.flags.push('RECOGNISED');
+          if(record.meetings>=4&&!record.flags.includes('TRUSTED')) record.flags.push('TRUSTED');
+          this.crewRelationships[key]=record;
+          localStorage.setItem('future-crew-relationships-v1',JSON.stringify(this.crewRelationships));
+        }
         const followUps={
           'Commander Darius Kane':'The bridge has your record. I expect you to protect the people behind every order.',
           'Elara Quinn':'I have added a restricted signal fragment to your intelligence file. We will compare it after your next sortie.',
