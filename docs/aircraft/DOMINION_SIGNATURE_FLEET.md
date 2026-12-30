@@ -25,6 +25,7 @@ These are the signature craft assigned to the Dominion's senior command, elite a
 - Silas Veyr's REAPER-IX is connected to the live named-ace encounter and its palette, health, speed and firing cadence are read from the registry.
 - Kael Draven's DREAD SOVEREIGN spawns during Mission 2 with its own command-strikecraft silhouette and heavy movement profile. Its command shield protects the capital airship's weakpoints until the player destroys the DREAD SOVEREIGN.
 - Seren Valk's VEIL EMPRESS now spawns during Mission 3 with a distinct stealth-interceptor silhouette. Its timed electronic-warfare pulses break missile lock and project two short-lived holographic false contacts. Those decoys can be locked and consume guided missiles, but they do not count as campaign kills; destroying Seren removes the disruption threat.
+- Torvan Kreel's IRON TYRANT now joins the Mission 2 capital-airship engagement as a broad, armoured siege gunship with underslung cannon pods. It launches a three-shot heavy area-denial volley at staggered lateral offsets on a cooldown; breaking laterally is the intended counterplay. Destroying the gunship silences its siege batteries.
 - The other signature craft are assigned and specified, but are not yet individually spawned as fully modelled encounters. Their unique systems remain future implementation work; descriptions above are design targets, not claims of completed gameplay.
 
 ## Visual production rules
