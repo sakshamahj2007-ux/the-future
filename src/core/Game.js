@@ -36,6 +36,7 @@ export class Game {
     this.speed = 0;
     this.boost = 100;
     this.cameraMode = 0;
+    this.hitShake = 0;
     this.scene.add(new THREE.HemisphereLight(0xb9e5f1, 0x18242b, 2.0));
     const sun = new THREE.DirectionalLight(0xffe4c2, 3.1);
     sun.position.set(-80, 130, 40);
@@ -113,6 +114,7 @@ export class Game {
     this.world.group.position.z = 0;
     this.camera.position.set(0, 5, 15);
     this.cameraMode = 0;
+    this.hitShake = 0;
     this.keys = {};
     this.combat.reset();
     this.frontier.reset();
@@ -132,6 +134,7 @@ export class Game {
   damage(amount) {
     if (!this.running || this.paused || this.health <= 0) return;
     this.health = Math.max(0, this.health - amount);
+    this.hitShake = Math.min(1, this.hitShake + .48);
     const bar = document.querySelector('#health');
     const label = document.querySelector('#health-text');
     const healthPercent = Math.round((this.health / this.maxHealth) * 100);
@@ -171,6 +174,12 @@ export class Game {
     if (!k.KeyC) this._c = false;
     if (this.cameraMode === 1) desired.set(this.jet.position.x * 0.15, this.jet.position.y + 1.3, this.jet.position.z + 2.4);
     this.camera.position.lerp(desired, 1 - Math.exp(-3 * dt));
+    this.hitShake = Math.max(0, this.hitShake - dt * 2.8);
+    if (this.hitShake > 0) {
+      const shake = this.hitShake * this.hitShake;
+      this.camera.position.x += Math.sin(this.clock.elapsedTime * 58) * shake * .28;
+      this.camera.position.y += Math.cos(this.clock.elapsedTime * 47) * shake * .18;
+    }
     this.camera.lookAt(this.jet.position.x * 0.25, this.jet.position.y, -24);
     this.weather.update(dt);
     this.frontier.update(dt);
