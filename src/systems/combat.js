@@ -274,7 +274,7 @@ export class Combat {
     const warning = document.querySelector('#warning');
     if (warning) warning.textContent = 'HOSTILE ACE // SILAS VEYR · REAPER // '+craft.name+' INBOUND';
     const objective = document.querySelector('#objective');
-    if (objective) objective.textContent = 'MISSION 01 // REAPER ACE INTERCEPTED · DESTROY 5 HOSTILES';
+    if (objective) objective.textContent = 'MISSION 01 // REAPER ACE INTERCEPTED · DESTROY 6 HOSTILES · CROW VECTOR INBOUND';
   }
 
   spawnLeaderCraft(characterId) {
