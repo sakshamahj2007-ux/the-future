@@ -12,6 +12,7 @@ export class MissionTutorial {
     this.profile = null;
     this.progress = { maneuver:0, boost:0, ability:0, weapon:0, lock:0 };
     this.complete = false;
+    this.onTaskComplete = null;
   }
 
   assign(profile) {
@@ -28,8 +29,12 @@ export class MissionTutorial {
   record(action, amount = 1) {
     if (!this.profile || this.complete || !(action in this.progress)) return;
     const targets = { maneuver:2, boost:2, ability:1, weapon:1, lock:1 };
+    const wasComplete = this.progress[action] >= targets[action];
     this.progress[action] = Math.min(targets[action], this.progress[action] + amount);
+    const taskComplete = !wasComplete && this.progress[action] >= targets[action];
     this.complete = Object.keys(targets).every(key => this.progress[key] >= targets[key]);
+    if (taskComplete) this.onTaskComplete?.(action, this.getResult());
+    if (this.complete && taskComplete) this.onTaskComplete?.('tutorial-complete', this.getResult());
     this.render();
   }
 
