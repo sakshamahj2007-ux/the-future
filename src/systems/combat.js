@@ -143,7 +143,7 @@ export class Combat {
       -180
     );
     this.game.scene.add(group);
-    this.targets.push({ group, hp: 3, fire: THREE.MathUtils.randFloat(1.2, 3.2), phase: Math.random() * 6 });
+    this.targets.push({ group, hp: 3, fire: THREE.MathUtils.randFloat(1.2, 3.2), phase: Math.random() * 6, maneuver: Math.random() * Math.PI * 2, maneuverTimer: THREE.MathUtils.randFloat(1.5, 3.5), strafeDir: Math.random() > .5 ? 1 : -1, evasion: 0, attackRun: Math.random() > .5 });
   }
 
   update(dt) {
@@ -181,22 +181,39 @@ export class Combat {
     for (const target of this.targets) {
       if (target.hp <= 0) continue;
       target.group.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 9));
-      target.group.position.z += 13 * dt;
-      target.group.position.x += Math.sin(this.game.clock.elapsedTime * 1.4 + target.phase) * dt * 2.2;
-      target.group.rotation.y += dt * 1.7;
+      // Drones cycle between formation drift, lateral attack runs and evasive breaks.
+      target.maneuverTimer -= dt;
+      if (target.maneuverTimer <= 0) {
+        target.maneuver = THREE.MathUtils.randFloat(0, Math.PI * 2);
+        target.strafeDir *= -1;
+        target.attackRun = Math.random() > .32;
+        target.maneuverTimer = THREE.MathUtils.randFloat(1.8, 3.8);
+      }
+      let incoming = false;
+      for (const playerShot of this.shots) {
+        if (!playerShot.userData.dead && playerShot.position.distanceTo(target.group.position) < 10) { incoming = true; break; }
+      }
+      if (incoming && target.evasion <= 0) target.evasion = .48;
+      target.evasion = Math.max(0, target.evasion - dt);
+      const formationPhase = this.game.clock.elapsedTime * 1.15 + target.phase;
+      const formationDrift = Math.sin(formationPhase) * 2.4;
+      const attackStrafe = Math.sin(this.game.clock.elapsedTime * 2.1 + target.maneuver) * (target.attackRun ? 5.5 : 2.8);
+      const evadeOffset = target.evasion > 0 ? target.strafeDir * 9 : 0;
+      const desiredX = THREE.MathUtils.clamp(formationDrift + attackStrafe + evadeOffset, -15, 15);
+      target.group.position.x = THREE.MathUtils.damp(target.group.position.x, desiredX, target.evasion > 0 ? 8 : 2.2, dt);
+      target.group.position.y = THREE.MathUtils.damp(target.group.position.y, 3.5 + Math.sin(formationPhase * .8) * 3 + (target.evasion > 0 ? 2.5 : 0), 2.4, dt);
+      target.group.position.z += (target.attackRun ? 15.5 : 10.5) * dt;
+      target.group.rotation.y += dt * (target.evasion > 0 ? 4.2 : 1.7);
+      target.group.rotation.z = THREE.MathUtils.damp(target.group.rotation.z, -target.strafeDir * (target.evasion > 0 ? .55 : .2), 4, dt);
       target.fire -= dt;
       if (target.fire <= 0 && target.group.position.z < -20) {
-        target.fire = THREE.MathUtils.randFloat(2.2, 4.2);
+        target.fire = THREE.MathUtils.randFloat(1.8, 3.4);
         const shot = new THREE.Mesh(
           new THREE.SphereGeometry(0.22, 8, 6),
           new THREE.MeshBasicMaterial({ color: 0xff694f })
         );
         shot.position.copy(target.group.position);
-        shot.userData.velocity = new THREE.Vector3(
-          (this.game.jet.position.x - shot.position.x) * 0.12,
-          (this.game.jet.position.y - shot.position.y) * 0.12,
-          75
-        );
+        shot.userData.velocity = this.game.jet.position.clone().sub(shot.position).normalize().multiplyScalar(75);
         this.game.scene.add(shot);
         this.enemyShots.push(shot);
       }
