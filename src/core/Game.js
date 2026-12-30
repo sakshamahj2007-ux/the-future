@@ -22,10 +22,11 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 1600);
     this.camera.position.set(0, 5, 15);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 900 ? 1.5 : 2));
+    this.isTouchDevice = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.isTouchDevice ? 1.25 : innerWidth < 900 ? 1.5 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.setSize(innerWidth, innerHeight);
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = !this.isTouchDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -113,6 +114,7 @@ export class Game {
     this.hqPitch = -0.08;
     this.hqInteractLatch = false;
     this.bind();
+    this.createMobileControls();
     this.resize();
     addEventListener('resize', () => this.resize());
     this.animate();
@@ -304,6 +306,60 @@ export class Game {
     addEventListener('keyup', e => this.keys[e.code] = false);
     this.canvas.addEventListener('click', () => { if (this.inHeadquarters && this.hqRoomActive && document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.(); });
     addEventListener('mousemove', e => { if (this.inHeadquarters && this.hqRoomActive && document.pointerLockElement === this.canvas) { this.hqYaw -= e.movementX * .0022; this.hqPitch = THREE.MathUtils.clamp(this.hqPitch - e.movementY * .0018, -0.48, 0.38); } });
+  }
+
+  createMobileControls() {
+    const root = document.createElement('div');
+    root.id = 'mobile-flight-controls';
+    root.setAttribute('aria-label', 'Touch flight controls');
+    const movement = document.createElement('div');
+    movement.className = 'mobile-movement';
+    const actions = document.createElement('div');
+    actions.className = 'mobile-actions';
+    const addButton = (parent, label, key, mode = 'hold') => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mobile-control';
+      button.textContent = label;
+      button.setAttribute('aria-label', label);
+      button.addEventListener('contextmenu', event => event.preventDefault());
+      if (mode === 'hold') {
+        const down = event => { event.preventDefault(); this.keys[key] = true; button.classList.add('pressed'); };
+        const up = event => { event.preventDefault(); this.keys[key] = false; button.classList.remove('pressed'); };
+        button.addEventListener('pointerdown', down);
+        button.addEventListener('pointerup', up);
+        button.addEventListener('pointercancel', up);
+        button.addEventListener('lostpointercapture', up);
+      } else {
+        button.addEventListener('pointerdown', event => {
+          event.preventDefault();
+          if (!this.running || this.paused || this.deploymentIntroRemaining > 0) return;
+          if (key === 'KeyM') { this.combat.toggleLock(); if (this.combat.lockedTarget) this.missionTutorial?.record('lock'); }
+          if (key === 'KeyF') this.combat.launchMissile();
+          if (key === 'KeyG') this.combat.deployFlares();
+          if (key === 'KeyQ' && this.pilotAbility.activate()) this.missionTutorial?.record('ability');
+          if (key === 'KeyV') this.combat.cycleWingmanTactic();
+          if (key === 'Enter') this.deploymentIntroRemaining = 0;
+        });
+      }
+      parent.append(button);
+      return button;
+    };
+    addButton(movement, '◀', 'KeyA');
+    addButton(movement, '▲', 'KeyW');
+    addButton(movement, '▼', 'KeyS');
+    addButton(movement, '▶', 'KeyD');
+    addButton(actions, 'CANNON', 'Space');
+    addButton(actions, 'BOOST', 'ShiftLeft');
+    addButton(actions, 'MISSILE', 'KeyF', 'tap');
+    addButton(actions, 'LOCK', 'KeyM', 'tap');
+    addButton(actions, 'FLARE', 'KeyG', 'tap');
+    addButton(actions, 'ABILITY', 'KeyQ', 'tap');
+    addButton(actions, 'SQUAD', 'KeyV', 'tap');
+    addButton(actions, 'SKIP', 'Enter', 'tap');
+    root.append(movement, actions);
+    document.body.append(root);
+    this.mobileControls = root;
   }
 
   resize() {
