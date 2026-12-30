@@ -65,6 +65,13 @@ export class Campaign {
     }
   }
 
+  failLeaderEscape(target) {
+    if (this.complete || this.index !== 0) return;
+    const callsign = target.namedAce?.callsign || (target.leaderId === 'lucan-threx' ? 'CROW VECTOR' : null);
+    if (!callsign) return;
+    this.finish(false, 'MISSION 01 FAILED // ' + callsign + ' ESCAPED THE BATTLESPACE');
+  }
+
   onBossDestroyed() {
     if (this.complete || this.index !== 1) return;
     this.game.awardMission('carrier', 350);
