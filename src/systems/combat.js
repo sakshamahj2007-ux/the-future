@@ -19,6 +19,23 @@ export class Combat {
     this.missiles = [];
     this.missileAmmo = 6;
     this.lockedTarget = null;
+    this.flareCooldown = 0;
+  }
+
+  deployFlares() {
+    if (this.flareCooldown > 0) { document.querySelector('#warning').textContent = 'COUNTERMEASURES RECHARGING'; return; }
+    this.flareCooldown = 5;
+    const origin = this.game.jet.position.clone();
+    for (let i = 0; i < 14; i++) {
+      const flare = new THREE.Mesh(new THREE.SphereGeometry(.16, 6, 6), new THREE.MeshBasicMaterial({color:0xffc477}));
+      flare.position.copy(origin).add(new THREE.Vector3(THREE.MathUtils.randFloatSpread(2),THREE.MathUtils.randFloatSpread(2),THREE.MathUtils.randFloat(0,2)));
+      flare.userData.velocity = new THREE.Vector3(THREE.MathUtils.randFloatSpread(10),THREE.MathUtils.randFloat(2,9),THREE.MathUtils.randFloat(3,12));
+      flare.userData.life = 1.15; this.game.scene.add(flare); this.effects.push({group:flare, flare:true, age:0, duration:1.15});
+    }
+    let cleared = 0;
+    for (const shot of this.enemyShots) if (shot.position.distanceTo(origin) < 16) { shot.userData.dead = true; this.game.scene.remove(shot); cleared++; }
+    this.enemyShots = this.enemyShots.filter(shot => !shot.userData.dead);
+    document.querySelector('#warning').textContent = cleared ? 'FLARES DEPLOYED // '+cleared+' THREATS DISRUPTED' : 'FLARES DEPLOYED // BREAK MISSILE TRACK';
   }
 
   toggleLock() {
@@ -79,6 +96,7 @@ export class Combat {
     this.spawn = 0;
     this.enemyFire = 1.5;
     this.cooldown = 0;
+    this.flareCooldown = 0;
     this.score = 0;
     this.totalKills = 0;
     for (const missile of this.missiles) this.game.scene.remove(missile.mesh);
@@ -129,8 +147,17 @@ export class Combat {
   }
 
   update(dt) {
+    this.flareCooldown = Math.max(0, this.flareCooldown - dt);
+    const missileStatus = document.querySelector('#missile-status');
+    if (missileStatus) missileStatus.textContent = 'MISSILES '+this.missileAmmo+'/6 · FLARES '+(this.flareCooldown > 0 ? this.flareCooldown.toFixed(1)+'s' : 'READY');
     for (const effect of this.effects) {
       effect.age += dt;
+      if (effect.flare) {
+        if (effect.smoke) { effect.group.scale.multiplyScalar(1 + dt * 2.2); effect.group.material.opacity = .5 * (1 - effect.age / effect.duration); }
+        else { effect.group.position.addScaledVector(effect.group.userData.velocity, dt); effect.group.scale.setScalar(Math.max(.1, 1 - effect.age / effect.duration)); }
+        if (effect.age >= effect.duration) { this.game.scene.remove(effect.group); effect.dead = true; }
+        continue;
+      }
       const positions = effect.points.geometry.attributes.position;
       for (let i = 0; i < effect.velocities.length; i++) {
         positions.array[i * 3] += effect.velocities[i].x * dt;
@@ -239,6 +266,13 @@ export class Combat {
       if (lock.kind === 'drone' && lock.target.hp > 0 && this.targets.includes(lock.target)) targetPosition = lock.target.group.position.clone();
       if (lock.kind === 'core' && this.boss && lock.target.visible) targetPosition = lock.target.getWorldPosition(new THREE.Vector3());
       if (!targetPosition || missile.age > 7) { this.game.scene.remove(missile.mesh); missile.dead = true; continue; }
+      missile.trailTimer = (missile.trailTimer || 0) - dt;
+      if (missile.trailTimer <= 0) {
+        missile.trailTimer = .035;
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(.12,5,5),new THREE.MeshBasicMaterial({color:0xb8d9df,transparent:true,opacity:.5}));
+        puff.position.copy(missile.mesh.position); puff.scale.setScalar(THREE.MathUtils.randFloat(.7,1.5));
+        this.game.scene.add(puff); this.effects.push({group:puff,flare:true,age:0,duration:.42,smoke:true});
+      }
       const direction = targetPosition.sub(missile.mesh.position).normalize();
       missile.mesh.position.addScaledVector(direction, 105 * dt);
       missile.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1), direction);
