@@ -224,8 +224,24 @@ document.querySelectorAll('.hq-region').forEach(button => button.addEventListene
   document.querySelectorAll('.hq-region').forEach(item => item.classList.toggle('selected', item === button));
   document.querySelector('#hq-region-detail').textContent = regionDetails[button.dataset.region];
 }));
+const missionBriefing = document.querySelector('#mission-briefing');
+const briefingPilot = document.querySelector('#mission-briefing-pilot');
 document.querySelector('#launch').addEventListener('click', () => {
-  brief.classList.add('hidden'); menu.classList.add('hidden'); hud.classList.remove('hidden'); game.start();
+  brief.classList.add('hidden');
+  const pilot = game.pilotProfile;
+  if (briefingPilot) briefingPilot.textContent = pilot
+    ? 'PILOT ASSIGNMENT // ' + pilot.name.toUpperCase() + ' · ' + pilot.callsign + ' · ' + pilot.craft.toUpperCase()
+    : 'PILOT ASSIGNMENT // FLIGHT PROFILE UNCONFIRMED';
+  missionBriefing?.classList.remove('hidden');
+});
+document.querySelector('#cancel-mission-briefing')?.addEventListener('click', () => {
+  missionBriefing?.classList.add('hidden');
+});
+document.querySelector('#confirm-mission-launch')?.addEventListener('click', () => {
+  missionBriefing?.classList.add('hidden');
+  menu.classList.add('hidden');
+  hud.classList.remove('hidden');
+  game.start();
 });
 document.querySelector('#hangar').addEventListener('click', () => brief.classList.remove('hidden'));
 document.querySelector('#close-brief').addEventListener('click', () => brief.classList.add('hidden'));
