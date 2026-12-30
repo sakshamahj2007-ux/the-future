@@ -108,7 +108,7 @@ export class Combat {
             this.game.scene.remove(target.group);
             this.addScore(100);
             this.game.campaign.onDroneDestroyed();
-            document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
+            if (this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
           }
           break;
         }
@@ -214,7 +214,7 @@ export class Combat {
     this.bossTimer = 0;
     this.addScore(2000);
     this.game.campaign.onBossDestroyed();
-    document.querySelector('#objective').textContent = 'CAPITAL AIRSHIP DESTROYED // +2000';
+    if (this.game.campaign.index !== 2) document.querySelector('#objective').textContent = 'CAPITAL AIRSHIP DESTROYED // +2000';
     document.querySelector('#warning').textContent = 'SECTOR THREAT REDUCED';
   }
 }
