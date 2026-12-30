@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export class Campaign {
   constructor(game) {
     this.game = game;
@@ -47,11 +49,21 @@ export class Campaign {
     this.progress = 0;
     this.render('MISSION 03 // REACH THE EXTRACTION GATE');
     this.extraction = { z: -185, x: 0 };
+    const gate = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(8, 0.42, 14, 64), new THREE.MeshStandardMaterial({ color: 0x6bf5e8, emissive: 0x18b9aa, emissiveIntensity: 2.2, metalness: 0.45, roughness: 0.22 }));
+    gate.add(ring);
+    const beacon = new THREE.PointLight(0x48eadd, 8, 38);
+    gate.add(beacon);
+    gate.position.set(0, 4, this.extraction.z);
+    this.game.scene.add(gate);
+    this.extraction.group = gate;
   }
 
   update(dt) {
     if (this.complete || this.index !== 2 || !this.extraction) return;
     this.extraction.z += 24 * dt;
+    this.extraction.group.position.z = this.extraction.z;
+    this.extraction.group.rotation.z += dt * 0.45;
     if (this.extraction.z > -8) {
       this.completeCampaign();
       return;
@@ -63,6 +75,7 @@ export class Campaign {
   completeCampaign() {
     if (this.complete) return;
     this.complete = true;
+    if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
     this.render('CAMPAIGN COMPLETE // FRONTIER SECURED');
     this.game.paused = true;
     dispatchEvent(new Event('game-pause'));
