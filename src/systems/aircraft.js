@@ -18,7 +18,7 @@ function surface(points, material) {
   shape.moveTo(points[0][0], points[0][1]);
   for (const point of points.slice(1)) shape.lineTo(point[0], point[1]);
   shape.closePath();
-  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material);
+  const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: .16, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .055, bevelThickness: .045, curveSegments: 4 }), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.castShadow = true;
   return mesh;
@@ -66,8 +66,8 @@ export function createJet(aircraftId = 'vanguard') {
     const fin = new THREE.Mesh(new THREE.BoxGeometry(.13, aircraftId === 'bulwark' ? 1.1 : .78, aircraftId === 'phantom' ? 1.5 : 1.15), armour);
     fin.position.set(side * .5, .48, 1.35); fin.rotation.z = side * .12; g.add(fin);
     const engineX = side * (aircraftId === 'bulwark' ? .62 : .43);
-    const engine = new THREE.Mesh(new THREE.CylinderGeometry(.24, .34, .75, 14), edge);
-    engine.rotation.x = Math.PI / 2; engine.position.set(engineX, -.12, 2.25); g.add(engine);
+    const engine = new THREE.Mesh(new THREE.CylinderGeometry(.27, .38, .88, 20, 2), armour);
+    engine.rotation.x = Math.PI / 2; engine.position.set(engineX, -.12, 2.25); engine.userData.part = 'turbofan-housing'; g.add(engine);
     // Recessed turbine throat, machined nozzle lip and inner ignition core.
     const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(.205, .245, .2, 16), dark);
     nozzle.rotation.x = Math.PI / 2; nozzle.position.set(engineX, -.12, 2.64); g.add(nozzle);
@@ -170,6 +170,6 @@ export function createJet(aircraftId = 'vanguard') {
   const glow = new THREE.PointLight(aircraft.color, 3.2, 10);
   glow.position.set(0, 0, 2.8); g.add(glow);
   g.userData.glow = glow;
-  g.position.set(0, 2, 0);
+  g.scale.setScalar(1.22);\n  g.userData.aircraftId = aircraftId;\n  g.position.set(0, 2, 0);
   return g;
 }
