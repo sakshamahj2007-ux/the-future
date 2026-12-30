@@ -16,12 +16,24 @@
     <a class="brand" href="#"><span class="brand-mark">A</span><span><b>AEGIS</b><small>EDGE OF THE FRONTIER</small></span></a>
     <div class="top-status"><i></i> SIMULATION ONLINE <span>BUILD 01.01</span></div>
   </header>
+  <section id="pilot-selection" class="pilot-selection hidden" aria-label="Permanent pilot selection">
+    <div class="pilot-select-panel">
+      <div class="eyebrow">AEGIS PERSONNEL // INITIAL ASSIGNMENT</div>
+      <h2>CHOOSE YOUR<br><em>CALLSIGN.</em></h2>
+      <p class="pilot-select-intro">Your pilot is your identity throughout this campaign. Each specialist has different strengths and weaknesses. This choice is permanent for this save file.</p>
+      <div id="pilot-choice-grid" class="pilot-choice-grid"></div>
+      <div id="pilot-choice-detail" class="pilot-choice-detail">SELECT A PILOT TO REVIEW THEIR FLIGHT PROFILE.</div>
+      <div class="pilot-lock-warning">WARNING // CONFIRMATION IS PERMANENT. YOUR PILOT CANNOT BE CHANGED LATER IN THIS SAVE.</div>
+      <button id="confirm-pilot" class="primary" disabled>CONFIRM PILOT ASSIGNMENT</button>
+    </div>
+  </section>
   <main id="menu" class="menu">
     <section class="hero-copy">
       <div class="eyebrow"><span></span> NEXT-GENERATION COMBAT FLIGHT</div>
       <h1>OWN THE<br><em>SKYLINE.</em></h1>
       <p>Enter a hostile frontier where every canyon, storm and enemy formation is part of the fight.</p>
       <div class="hero-actions"><button id="launch" class="primary">INITIATE SORTIE <span>↗</span></button><button id="hangar" class="secondary">HANGAR / FLIGHT BRIEF</button><button id="open-hq" class="secondary">AEGIS-PRIME // HQ</button></div>
+      <div id="pilot-current" class="pilot-current"></div>
       <div class="key-hint">WASD / ARROWS <span>FLIGHT</span> &nbsp; SPACE <span>FIRE</span> &nbsp; M <span>LOCK</span> &nbsp; F <span>MISSILE</span> &nbsp; G <span>FLARES</span> &nbsp; SHIFT <span>AFTERBURNER</span> &nbsp; C <span>CAMERA</span> &nbsp; X <span>EMP</span></div>
     </section>
     <section class="mission-card">
