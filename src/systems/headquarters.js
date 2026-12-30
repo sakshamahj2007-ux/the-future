@@ -66,8 +66,65 @@ export function buildHeadquarters(scene) {
   const underGlow=new THREE.PointLight(0x2a9da9,4,100); underGlow.position.set(0,-10,0); root.add(underGlow);
   root.position.set(0,0,-8);
   scene.add(root);
+
+  // Five first-pass interior spaces, presented as dedicated camera-accessible 3D rooms.
+  const interiors = new THREE.Group();
+  interiors.name = 'AEGIS-PRIME // INTERIOR DECKS';
+  scene.add(interiors);
+  const rooms = {};
+  const wallMat = new THREE.MeshStandardMaterial({color:0x203541,metalness:.55,roughness:.48});
+  const floorMat = new THREE.MeshStandardMaterial({color:0x0c1b25,metalness:.48,roughness:.5});
+  const glassMat = new THREE.MeshStandardMaterial({color:0x28606b,emissive:0x123c48,emissiveIntensity:1.25,transparent:true,opacity:.82});
+  const screenMat = new THREE.MeshStandardMaterial({color:0x46dcd2,emissive:0x168d8b,emissiveIntensity:1.8});
+  const goldMat = new THREE.MeshStandardMaterial({color:0xc38b50,metalness:.65,roughness:.36});
+  function makeRoom(id, title, kind) {
+    const room = new THREE.Group(); room.name = title; room.visible = false; interiors.add(room); rooms[id] = room;
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(42,1,32),floorMat); floor.position.y=-.5; floor.receiveShadow=true; room.add(floor);
+    for (const x of [-21,21]) { const wall=new THREE.Mesh(new THREE.BoxGeometry(1,20,32),wallMat); wall.position.set(x,9,0); room.add(wall); }
+    const back=new THREE.Mesh(new THREE.BoxGeometry(42,20,1),wallMat); back.position.set(0,9,-16); room.add(back);
+    const trim=new THREE.Mesh(new THREE.BoxGeometry(42,.35,.5),screenMat); trim.position.set(0,18,-15.35); room.add(trim);
+    for (const x of [-14,-7,0,7,14]) { const light=new THREE.PointLight(0x6ce8df,kind==='engineering'?2.2:1.4,25); light.position.set(x,14,5); room.add(light); }
+    // Panoramic forward windows make every deck read as part of the airborne flagship.
+    for (const x of [-13,-6.5,0,6.5,13]) { const pane=new THREE.Mesh(new THREE.BoxGeometry(5.8,8,.35),glassMat); pane.position.set(x,10,-15.25); room.add(pane); }
+    if (kind==='bridge') {
+      const table=new THREE.Mesh(new THREE.CylinderGeometry(5.5,5.5,.7,48),wallMat); table.position.set(0,2,0); room.add(table);
+      const holo=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,.12,48),screenMat); holo.position.set(0,2.45,0); room.add(holo);
+      for(let i=0;i<8;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.2,1.8),wallMat);const a=i*Math.PI/4;c.position.set(Math.cos(a)*10,1.1,Math.sin(a)*7);room.add(c);}
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(7,.12,8,64),screenMat);arch.rotation.x=Math.PI/2;arch.position.y=5;room.add(arch);
+    } else if (kind==='hangar') {
+      for(let i=-1;i<=1;i++){
+        const lane=new THREE.Mesh(new THREE.BoxGeometry(8,.08,29),screenMat);lane.position.set(i*13,.08,0);room.add(lane);
+        const craft=new THREE.Group();
+        const fus=new THREE.Mesh(new THREE.ConeGeometry(1.25,10,7),goldMat);fus.rotation.x=-Math.PI/2;craft.add(fus);
+        const wings=new THREE.Mesh(new THREE.BoxGeometry(10,.3,3),wallMat);wings.position.y=-.1;craft.add(wings);
+        craft.position.set(i*13,1.2,1);room.add(craft);
+        const gantry=new THREE.Mesh(new THREE.BoxGeometry(7,1,2),wallMat);gantry.position.set(i*13,8,-3);room.add(gantry);
+      }
+    } else if (kind==='engineering') {
+      for(let i=-1;i<=1;i++){const core=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,12,24),goldMat);core.position.set(i*11,5,0);room.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.22,10,40),screenMat);ring.rotation.x=Math.PI/2;ring.position.set(i*11,5,0);room.add(ring);}
+      for(let z=-10;z<=10;z+=5){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,38,10),wallMat);pipe.rotation.z=Math.PI/2;pipe.position.set(0,15,z);room.add(pipe);}
+    } else if (kind==='quarters') {
+      for(const x of [-13,13]) for(const z of [-8,2,11]) {const bunk=new THREE.Mesh(new THREE.BoxGeometry(7,1.2,3),wallMat);bunk.position.set(x,1,z);room.add(bunk);const pillow=new THREE.Mesh(new THREE.BoxGeometry(1.4,.5,2.5),goldMat);pillow.position.set(x-2.2,1.8,z);room.add(pillow);}
+      const table=new THREE.Mesh(new THREE.BoxGeometry(8,1,4),wallMat);table.position.set(0,1.4,2);room.add(table);
+      const emblem=new THREE.Mesh(new THREE.OctahedronGeometry(2),screenMat);emblem.position.set(0,5,-3);room.add(emblem);
+    } else if (kind==='ops') {
+      for(let i=-1;i<=1;i++){const desk=new THREE.Mesh(new THREE.BoxGeometry(8,1.2,3),wallMat);desk.position.set(i*12,1,3);room.add(desk);const monitor=new THREE.Mesh(new THREE.BoxGeometry(6,4,.35),screenMat);monitor.position.set(i*12,4,-1);room.add(monitor);}
+      const map=new THREE.Mesh(new THREE.BoxGeometry(22,9,.4,1,1),screenMat);map.position.set(0,9,-14.7);room.add(map);
+      for(let i=0;i<7;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(16-i*1.5,.08,.08),goldMat);line.position.set(0,6+i*.8,-14.35);room.add(line);}
+    }
+    return room;
+  }
+  makeRoom('bridge','COMMAND BRIDGE','bridge');
+  makeRoom('hangar','MAIN FLEET HANGAR','hangar');
+  makeRoom('engineering','ENGINEERING CORE','engineering');
+  makeRoom('quarters','PILOT QUARTERS','quarters');
+  makeRoom('operations','OPERATIONS / INTELLIGENCE','ops');
+
   return {
     group:root,
+    interiors,
+    showRoom(id){ root.visible=false; Object.values(rooms).forEach(room=>room.visible=false); if(rooms[id]) rooms[id].visible=true; },
+    showExterior(){ Object.values(rooms).forEach(room=>room.visible=false); root.visible=true; },
     update(dt){ root.rotation.y += dt*.025; root.position.y = Math.sin(performance.now()*.00035)*.65; }
   };
 }
