@@ -29,6 +29,7 @@ export class Combat {
     this.vexaEncounterStarted = false;
     this.crowEncounterStarted = false;
     this.frostEncounterStarted = false;
+    this.vesperEncounterStarted = false;
   }
 
   deployFlares() {
@@ -114,7 +115,7 @@ export class Combat {
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false; this.vesperEncounterStarted = false;
   }
 
   spawnWingmen() {
@@ -326,6 +327,36 @@ export class Combat {
       this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Lucan Threx',namedAce:{name:'Lucan Threx',callsign:'CROW',craft:craft.name},fire:1.5,phase:2.7,maneuver:0,maneuverTimer:1.1,strafeDir:1,evasion:0,attackRun:true,crowCooldown:3.2,crowWindup:0,lastPlayerX:this.game.jet.position.x,playerTrend:0,trendSign:0,trendRepeats:0});
       const warning=document.querySelector('#warning'); if(warning) warning.textContent='FORMATION ACE // LUCAN THREX · CROW VECTOR INBOUND';
       const objective=document.querySelector('#objective'); if(objective) objective.textContent='MISSION 01 // BREAK CROW VECTOR’S ADAPTIVE PINCER ATTACKS';
+      return;
+    }
+    if (characterId === 'ilyra-kade') {
+      const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.88,roughness:.23,emissive:craft.palette.emissive,emissiveIntensity:.8});
+      const trim = new THREE.MeshStandardMaterial({color:craft.palette.accent,metalness:.68,roughness:.2,emissive:craft.palette.emissive,emissiveIntensity:1.25});
+      const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.78,7.2,6),hull);
+      fuselage.rotation.x=-Math.PI/2; group.add(fuselage);
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),new THREE.MeshStandardMaterial({color:0x172a3b,metalness:.8,roughness:.13,emissive:0x315b7b,emissiveIntensity:.75}));
+      canopy.scale.set(.9,.58,1.9); canopy.position.set(0,.5,-.65); group.add(canopy);
+      for (const side of [-1,1]) {
+        const wingRoot = new THREE.Mesh(new THREE.BoxGeometry(3.2,.28,2.5),hull);
+        wingRoot.position.set(side*1.65,-.05,.55); wingRoot.rotation.y=side*.14; group.add(wingRoot);
+        const outerWing = new THREE.Mesh(new THREE.BoxGeometry(2.3,.16,1.35),trim);
+        outerWing.position.set(side*3.35,-.02,.95); outerWing.rotation.y=side*.28; group.add(outerWing);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(.2,1.55,1.9),trim);
+        fin.position.set(side*1.2,.7,2.55); fin.rotation.z=side*-.12; group.add(fin);
+        const sensor = new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:craft.palette.accent}));
+        sensor.position.set(side*2.2,.22,-.1); group.add(sensor);
+        const engine = new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,1.35,10),trim);
+        engine.rotation.x=Math.PI/2; engine.position.set(side*.92,-.08,3.25); group.add(engine);
+      }
+      const commandArray = new THREE.Mesh(new THREE.OctahedronGeometry(.48,1),trim);
+      commandArray.position.set(0,1.05,-1.45); group.add(commandArray);
+      const linkRing = new THREE.Mesh(new THREE.TorusGeometry(7.5,.055,8,48),new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.18}));
+      linkRing.rotation.x=Math.PI/2; group.add(linkRing);
+      group.position.set(0,8,-155); this.game.scene.add(group);
+      const archetype={id:craft.id,hp:craft.combat.health,speed:craft.combat.speed,fireRate:craft.combat.fireRate,color:craft.palette.accent,emissive:craft.palette.emissive,scale:1.15,style:'ace'};
+      this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Ilyra Kade',namedAce:{name:'Ilyra Kade',callsign:'VESPER',craft:craft.name},fire:1.25,phase:2.4,maneuver:0,maneuverTimer:1.7,strafeDir:1,evasion:0,attackRun:false,linkRing,commandCooldown:2.4,commandTime:0});
+      const warning=document.querySelector('#warning'); if(warning) warning.textContent='SQUADRON COMMAND // ILYRA KADE · VESPER WING INBOUND';
+      const objective=document.querySelector('#objective'); if(objective) objective.textContent='MISSION 02 // BREAK VESPER WING’S FORMATION LINK TO EXPOSE ITS ESCORTS';
       return;
     }
     if (characterId === 'helena-frost') {
@@ -542,6 +573,21 @@ export class Combat {
       if (target.namedAce) target.group.position.x = THREE.MathUtils.clamp(target.group.position.x + Math.sin(this.game.clock.elapsedTime * 4.2) * 3.2 * dt, -17, 17);
       target.group.rotation.y += dt * (target.evasion > 0 ? 4.2 : 1.7) * agility;
       target.group.rotation.z = THREE.MathUtils.damp(target.group.rotation.z, -target.strafeDir * (target.evasion > 0 ? .55 : .2), 4, dt);
+      if (target.leaderId === 'ilyra-kade' && target.hp > 0) {
+        target.commandCooldown -= dt;
+        target.commandTime = Math.max(0,target.commandTime-dt);
+        if (target.commandCooldown <= 0 && target.commandTime <= 0) {
+          target.commandCooldown = 10.5;
+          target.commandTime = 3.8;
+          const warning=document.querySelector('#warning');
+          if(warning) warning.textContent='VESPER WING // FORMATION LINK ACTIVE · ISOLATE THE ESCORTS';
+        }
+        target.linkRing.material.opacity = target.commandTime > 0 ? .88 : .16;
+        target.linkRing.scale.setScalar(target.commandTime > 0 ? 1.12 : 1);
+        for (const ally of this.targets) {
+          if (ally !== target && ally.hp > 0 && !ally.decoy) ally.commandShielded = target.commandTime > 0 && ally.group.position.distanceTo(target.group.position) < 34;
+        }
+      }
       if (target.leaderId === 'helena-frost' && target.hp > 0) {
         target.guardCooldown -= dt;
         target.guardTime = Math.max(0,target.guardTime-dt);
@@ -691,6 +737,11 @@ export class Combat {
       }
       for (const target of this.targets) {
         if (target.hp > 0 && shot.position.distanceTo(target.group.position) < 2.3) {
+          if (target.commandShielded) {
+            this.createExplosion(shot.position.clone(),0xb9d5e8,.3);
+            const warning=document.querySelector('#warning'); if(warning) warning.textContent='VESPER LINK // ESCORT SHIELD ABSORBED THE HIT';
+            shot.userData.dead=true; this.game.scene.remove(shot); break;
+          }
           if (target.leaderId === 'helena-frost' && target.guardTime > 0) {
             this.createExplosion(shot.position.clone(),0x9ce4f2,.28);
             const warning=document.querySelector('#warning'); if(warning) warning.textContent='FROST LANCE // SHOTS ABSORBED BY AEGIS SCREEN';
@@ -766,6 +817,11 @@ export class Combat {
       missile.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1), direction);
       if (missile.mesh.position.distanceTo(lock.kind === 'drone' ? lock.target.group.position : lock.target.getWorldPosition(new THREE.Vector3())) < 2.2) {
         if (lock.kind === 'drone' && lock.target.hp > 0) {
+          if (lock.target.commandShielded) {
+            const warning=document.querySelector('#warning'); if(warning) warning.textContent='VESPER LINK // MISSILE DEFLECTED · DESTROY ILYRA OR WAIT OUT THE PULSE';
+            this.createExplosion(missile.mesh.position.clone(),0xb9d5e8,.9);
+            this.game.scene.remove(missile.mesh); missile.dead=true; continue;
+          }
           if (lock.target.leaderId === 'helena-frost' && lock.target.guardTime > 0) {
             const warning=document.querySelector('#warning'); if(warning) warning.textContent='FROST LANCE // GUIDED MISSILE DEFLECTED · WAIT FOR SCREEN TO DROP';
             this.createExplosion(missile.mesh.position.clone(),0x9ce4f2,.95);
@@ -819,6 +875,10 @@ export class Combat {
     if (this.game.campaign.index === 2 && this.vexaEncounterStarted && !this.targets.some(target => target.leaderId === 'vexa-rhyne' && target.hp > 0) && !this.frostEncounterStarted) {
       this.frostEncounterStarted = true;
       this.spawnLeaderCraft('helena-frost');
+    }
+    if (this.game.campaign.index === 1 && this.targets.some(target => target.leaderId === 'torvan-kreel' && target.hp <= 0) && !this.vesperEncounterStarted) {
+      this.vesperEncounterStarted = true;
+      this.spawnLeaderCraft('ilyra-kade');
     }
     if (this.game.campaign.index === 1) {
       this.bossTimer += dt;
