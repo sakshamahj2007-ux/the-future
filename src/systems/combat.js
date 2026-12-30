@@ -14,6 +14,25 @@ export class Combat {
     this.bossMaxHp = 0;
     this.bossTimer = 0;
     this.score = 0;
+    this.effects = [];
+  }
+
+  createExplosion(position, color = 0xffa36d, scale = 1) {
+    const group = new THREE.Group();
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .85 }));
+    flash.scale.setScalar(.7 * scale); group.add(flash);
+    const sparks = new THREE.BufferGeometry();
+    const count = 18;
+    const positions = new Float32Array(count * 3);
+    const velocities = [];
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = positions[i * 3 + 1] = positions[i * 3 + 2] = 0;
+      velocities.push(new THREE.Vector3(THREE.MathUtils.randFloatSpread(1), THREE.MathUtils.randFloatSpread(1), THREE.MathUtils.randFloatSpread(1)).normalize().multiplyScalar(THREE.MathUtils.randFloat(7, 19) * scale));
+    }
+    sparks.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const points = new THREE.Points(sparks, new THREE.PointsMaterial({ color: 0xffd5a0, size: .22 * scale, transparent: true, opacity: 1 }));
+    group.add(points); group.position.copy(position); this.game.scene.add(group);
+    this.effects.push({ group, flash, points, velocities, age: 0, duration: .48 });
   }
 
   addScore(points) {
@@ -60,6 +79,22 @@ export class Combat {
   }
 
   update(dt) {
+    for (const effect of this.effects) {
+      effect.age += dt;
+      const positions = effect.points.geometry.attributes.position;
+      for (let i = 0; i < effect.velocities.length; i++) {
+        positions.array[i * 3] += effect.velocities[i].x * dt;
+        positions.array[i * 3 + 1] += effect.velocities[i].y * dt;
+        positions.array[i * 3 + 2] += effect.velocities[i].z * dt;
+      }
+      positions.needsUpdate = true;
+      const t = Math.min(effect.age / effect.duration, 1);
+      effect.flash.scale.setScalar((.7 + t * 2.2));
+      effect.flash.material.opacity = 1 - t;
+      effect.points.material.opacity = 1 - t;
+      if (t >= 1) { this.game.scene.remove(effect.group); effect.dead = true; }
+    }
+    this.effects = this.effects.filter(effect => !effect.dead);
     this.spawn += dt;
     if (this.game.campaign.index === 0 && this.spawn > 3.5 && this.targets.length < 7) {
       this.spawn = 0;
@@ -105,6 +140,7 @@ export class Combat {
           shot.userData.dead = true;
           this.game.scene.remove(shot);
           if (target.hp <= 0) {
+            this.createExplosion(target.group.position.clone(), 0xff8a62, .85);
             this.game.scene.remove(target.group);
             this.addScore(100);
             this.game.campaign.onDroneDestroyed();
@@ -211,6 +247,7 @@ export class Combat {
 
   destroyBoss() {
     if (!this.boss) return;
+    this.createExplosion(this.boss.position.clone(), 0x6ce7dc, 3.2);
     this.game.scene.remove(this.boss);
     this.boss = null;
     this.bossTimer = 0;
