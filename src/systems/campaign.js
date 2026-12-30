@@ -91,8 +91,8 @@ export class Campaign {
       const nav = new THREE.PointLight(side < 0 ? 0xff554f : 0x55dfff, 1.4, 9);
       nav.position.set(side * 5.1, .15, .3); convoy.add(nav);
     }
-    const beacon = new THREE.PointLight(0x6bf5e8, 2.4, 18);
-    beacon.position.y = 1.6; convoy.add(beacon);
+    const convoyBeacon = new THREE.PointLight(0x6bf5e8, 2.4, 18);
+    convoyBeacon.position.y = 1.6; convoy.add(convoyBeacon);
     convoy.position.set(-11, 5, -170);
     this.game.scene.add(convoy);
     const escorts = [];
