@@ -94,5 +94,87 @@ export function buildCanyon(scene) {
   const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: 0xffd7ad, size: .16, transparent: true, opacity: .38, depthWrite: false }));
   group.add(dust);
 
+
+  // Layered geological shelves and scattered basalt provide stronger scale cues
+  // without introducing hundreds of independently animated draw calls.
+  const strataMaterial = new THREE.MeshStandardMaterial({
+    color: 0x806f61, roughness: .92, metalness: .02
+  });
+  const strataDark = new THREE.MeshStandardMaterial({
+    color: 0x34464b, roughness: .88, metalness: .04
+  });
+  for (let i = 0; i < 92; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const z = 12 - Math.floor(i / 2) * 24 - THREE.MathUtils.randFloat(0, 13);
+    const shelf = new THREE.Mesh(
+      new THREE.BoxGeometry(THREE.MathUtils.randFloat(5, 13), THREE.MathUtils.randFloat(.7, 1.8), THREE.MathUtils.randFloat(10, 23)),
+      i % 4 === 0 ? strataDark : strataMaterial
+    );
+    shelf.position.set(side * THREE.MathUtils.randFloat(20, 29), THREE.MathUtils.randFloat(-1, 20), z);
+    shelf.rotation.set(THREE.MathUtils.randFloat(-.08, .08), THREE.MathUtils.randFloat(-.12, .12), side * THREE.MathUtils.randFloat(-.16, .16));
+    shelf.castShadow = true;
+    shelf.receiveShadow = true;
+    group.add(shelf);
+  }
+
+  // Instanced talus rocks add close-range detail at a controlled draw-call cost.
+  const talusGeometry = new THREE.IcosahedronGeometry(1, 1);
+  const talus = new THREE.InstancedMesh(talusGeometry, strataDark, 260);
+  const talusLight = new THREE.InstancedMesh(talusGeometry, strataMaterial, 180);
+  const dummy = new THREE.Object3D();
+  let darkIndex = 0;
+  let lightIndex = 0;
+  for (let i = 0; i < 440; i++) {
+    const side = Math.random() > .5 ? -1 : 1;
+    dummy.position.set(
+      side * THREE.MathUtils.randFloat(13, 32),
+      THREE.MathUtils.randFloat(-7, 9),
+      THREE.MathUtils.randFloat(-1100, 40)
+    );
+    const scale = THREE.MathUtils.randFloat(0.35, 1.8);
+    dummy.scale.set(scale * THREE.MathUtils.randFloat(1, 2.2), scale * .55, scale * THREE.MathUtils.randFloat(1.2, 2.8));
+    dummy.rotation.set(Math.random() * .7, Math.random() * Math.PI, Math.random() * .6);
+    dummy.updateMatrix();
+    if (i % 3 === 0) talusLight.setMatrixAt(lightIndex++, dummy.matrix);
+    else talus.setMatrixAt(darkIndex++, dummy.matrix);
+  }
+  talus.count = darkIndex;
+  talusLight.count = lightIndex;
+  talus.castShadow = true;
+  talus.receiveShadow = true;
+  talusLight.castShadow = true;
+  talusLight.receiveShadow = true;
+  group.add(talus, talusLight);
+
+  // Mineral seams now have small crystal clusters that catch the canyon light.
+  const crystalMaterial = new THREE.MeshStandardMaterial({
+    color: 0x42d9d0, emissive: 0x087c83, emissiveIntensity: 1.15,
+    metalness: .42, roughness: .24
+  });
+  const crystalGeometry = new THREE.OctahedronGeometry(.55, 0);
+  const crystals = new THREE.InstancedMesh(crystalGeometry, crystalMaterial, 84);
+  for (let i = 0; i < 84; i++) {
+    const side = i % 2 ? 1 : -1;
+    dummy.position.set(side * THREE.MathUtils.randFloat(17, 24), THREE.MathUtils.randFloat(2, 13), THREE.MathUtils.randFloat(-1080, 25));
+    dummy.scale.set(THREE.MathUtils.randFloat(.5, 1.5), THREE.MathUtils.randFloat(1, 2.8), THREE.MathUtils.randFloat(.5, 1.4));
+    dummy.rotation.set(Math.random() * .4, Math.random() * Math.PI, Math.random() * .4);
+    dummy.updateMatrix();
+    crystals.setMatrixAt(i, dummy.matrix);
+  }
+  crystals.castShadow = true;
+  group.add(crystals);
+
+  // Long low-opacity cloud banks soften the far horizon and add depth separation.
+  const cloudMaterial = new THREE.MeshBasicMaterial({
+    color: 0xc2d7d7, transparent: true, opacity: .055,
+    depthWrite: false, side: THREE.DoubleSide
+  });
+  for (let i = 0; i < 9; i++) {
+    const cloud = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), cloudMaterial);
+    cloud.scale.set(THREE.MathUtils.randFloat(38, 85), THREE.MathUtils.randFloat(5, 12), THREE.MathUtils.randFloat(18, 36));
+    cloud.position.set(THREE.MathUtils.randFloatSpread(190), THREE.MathUtils.randFloat(22, 55), -180 - i * 112);
+    group.add(cloud);
+  }
+
   return { group, dust };
 }
