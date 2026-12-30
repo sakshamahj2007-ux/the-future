@@ -100,6 +100,24 @@ export class Game {
     this.clock.getDelta();
   }
 
+  resetSortie() {
+    this.paused = false;
+    this.health = this.maxHealth;
+    this.boost = 100;
+    this.speed = 0;
+    this.jet.position.set(0, 2, 0);
+    this.jet.rotation.set(0, 0, 0);
+    this.world.group.position.z = 0;
+    this.combat.reset();
+    this.campaign.reset();
+    const bar = document.querySelector('#health');
+    const label = document.querySelector('#health-text');
+    if (bar) { bar.style.width = '100%'; bar.style.background = '#6be5db'; }
+    if (label) label.textContent = '100%';
+    const score = document.querySelector('#score');
+    if (score) score.textContent = '000000';
+  }
+
   resume() {
     this.paused = false;
   }
