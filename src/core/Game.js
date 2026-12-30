@@ -37,6 +37,7 @@ export class Game {
     this.keys = {};
     this.running = false;
     this.paused = false;
+    this.mobileControls?.classList.remove('active');
     this.deploymentIntroRemaining = 0;
     this.deploymentIntroDuration = 4.2;
     this.selectedAircraftId = localStorage.getItem('future-aircraft') || 'vanguard';
@@ -324,7 +325,7 @@ export class Game {
       button.setAttribute('aria-label', label);
       button.addEventListener('contextmenu', event => event.preventDefault());
       if (mode === 'hold') {
-        const down = event => { event.preventDefault(); this.keys[key] = true; button.classList.add('pressed'); };
+        const down = event => { event.preventDefault(); button.setPointerCapture?.(event.pointerId); this.keys[key] = true; button.classList.add('pressed'); };
         const up = event => { event.preventDefault(); this.keys[key] = false; button.classList.remove('pressed'); };
         button.addEventListener('pointerdown', down);
         button.addEventListener('pointerup', up);
@@ -333,13 +334,13 @@ export class Game {
       } else {
         button.addEventListener('pointerdown', event => {
           event.preventDefault();
+          if (key === 'Enter') { if (this.running && this.deploymentIntroRemaining > 0) this.deploymentIntroRemaining = 0; return; }
           if (!this.running || this.paused || this.deploymentIntroRemaining > 0) return;
           if (key === 'KeyM') { this.combat.toggleLock(); if (this.combat.lockedTarget) this.missionTutorial?.record('lock'); }
           if (key === 'KeyF') this.combat.launchMissile();
           if (key === 'KeyG') this.combat.deployFlares();
           if (key === 'KeyQ' && this.pilotAbility.activate()) this.missionTutorial?.record('ability');
           if (key === 'KeyV') this.combat.cycleWingmanTactic();
-          if (key === 'Enter') this.deploymentIntroRemaining = 0;
         });
       }
       parent.append(button);
@@ -371,6 +372,7 @@ export class Game {
   start() {
     this.running = true;
     this.paused = false;
+    this.mobileControls?.classList.add('active');
     this.deploymentIntroRemaining = this.deploymentIntroDuration;
     this.camera.position.set(this.jet.position.x + 13, this.jet.position.y + 9, this.jet.position.z + 23);
     this.health = this.maxHealth;
