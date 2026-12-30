@@ -264,7 +264,10 @@ export class Combat {
     const separation = wingman.group.position.x - (incoming.closestPoint?.x ?? incoming.position.x);
     const velocitySide = incoming.userData?.velocity ? -Math.sign(incoming.userData.velocity.x) : 0;
     const side = Math.sign(separation) || velocitySide || wingman.side || 1;
-    return THREE.MathUtils.clamp(side * 4.2 * (wingman.evasionStrength || 1), -7.5, 7.5);
+    const leaderThreatBonus = incoming.shot?.userData?.sourceLeaderId
+      ? (wingman.role === 'guardian' ? 1.45 : 1.2)
+      : 1;
+    return THREE.MathUtils.clamp(side * 4.2 * (wingman.evasionStrength || 1) * leaderThreatBonus, -7.5, 7.5);
   }
 
   damageWingman(wingman, damage = 1) {
@@ -827,7 +830,7 @@ export class Combat {
               const shot=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshBasicMaterial({color:target.archetype.color}));
               shot.position.copy(muzzle);
               shot.userData.velocity=player.clone().add(new THREE.Vector3(spread*4,0,0)).sub(muzzle).normalize().multiplyScalar(94);
-              shot.userData.damage=8; this.game.scene.add(shot); this.addEnemyShot(shot);
+              shot.userData.damage=8; shot.userData.sourceLeaderId=target.leaderId; this.game.scene.add(shot); this.addEnemyShot(shot);
             }
           }
         } else if(target.redlineHeat>0){
@@ -928,7 +931,7 @@ export class Combat {
               const muzzle=target.group.localToWorld(new THREE.Vector3(offset*.62,-.15,3.1));
               const aim=new THREE.Vector3(predictedX+offset,this.game.jet.position.y, this.game.jet.position.z);
               const shot=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),new THREE.MeshBasicMaterial({color:0xc4d0d5}));
-              shot.position.copy(muzzle); shot.userData.velocity=aim.sub(muzzle).normalize().multiplyScalar(78); shot.userData.damage=7;
+              shot.position.copy(muzzle); shot.userData.velocity=aim.sub(muzzle).normalize().multiplyScalar(78); shot.userData.damage=7; shot.userData.sourceLeaderId=target.leaderId;
               this.game.scene.add(shot); this.addEnemyShot(shot);
             }
           }
@@ -975,7 +978,7 @@ export class Combat {
             shot.position.copy(muzzle);
             const aim = player.clone().add(new THREE.Vector3(side*4.2,0,0));
             shot.userData.velocity = aim.sub(muzzle).normalize().multiplyScalar(58);
-            shot.userData.damage = 13; shot.userData.heavy = true;
+            shot.userData.damage = 13; shot.userData.heavy = true; shot.userData.sourceLeaderId=target.leaderId;
             this.game.scene.add(shot); this.addEnemyShot(shot);
           }
         }
@@ -990,6 +993,7 @@ export class Combat {
         shot.position.copy(target.group.position);
         shot.userData.velocity = this.game.jet.position.clone().sub(shot.position).normalize().multiplyScalar(target.archetype?.style === 'heavy' ? 62 : target.archetype?.style === 'ace' ? 88 : 75);
         shot.userData.damage = target.archetype?.style === 'heavy' ? 12 : target.archetype?.style === 'ace' ? 9 : 7;
+        shot.userData.sourceLeaderId = target.leaderId || null;
         this.game.scene.add(shot);
         this.addEnemyShot(shot);
       }
