@@ -110,23 +110,25 @@ export class Campaign {
       this.game.combat.spawnNamedAce();
       this.game.dialogue?.show('SILAS VEYR // REAPER', 'There you are. I was beginning to think AEGIS had run out of pilots worth hunting.');
     }
-    const target = this.missions[0].target;
+    this.render('MISSION 01 // HOSTILES DESTROYED ' + Math.min(this.progress, this.missions[0].target) + ' / ' + this.missions[0].target);
+    this.advanceMissionOneIfReady();
+  }
+
+  advanceMissionOneIfReady() {
+    if (this.ended || this.index !== 0 || this.progress < this.missions[0].target) return false;
     const reaperResolved = this.game.combat.namedAceSpawned && this.isLeaderResolved('silas-veyr');
     const crowResolved = this.game.combat.crowEncounterStarted && this.isLeaderResolved('lucan-threx');
-    const leadersCleared = reaperResolved && crowResolved;
-    if (this.progress >= target && !leadersCleared) {
-      this.render('MISSION 01 // SIX HOSTILES CLEARED · ELIMINATE REAPER + CROW VECTOR');
-      return;
+    if (!reaperResolved || !crowResolved) {
+      this.render('MISSION 01 // SIX HOSTILES CLEARED · RESOLVE REAPER + CROW VECTOR');
+      return false;
     }
-    this.render('MISSION 01 // HOSTILES DESTROYED ' + Math.min(this.progress, target) + ' / ' + target);
-    if (this.progress >= target && leadersCleared) {
-      this.game.awardMission('drones', 150);
-      this.consequences.missionOutcomes['01'] = this.consequences.escapedLeaders.some(id => id === 'silas-veyr' || id === 'lucan-threx') ? 'HOSTILE_LEADER_ESCAPED' : 'ALL_LEADERS_DEFEATED';
-      this.index = 1;
-      this.progress = 0;
-      this.render('MISSION 02 // DESTROY THE CAPITAL AIRSHIP CORES');
-      this.game.dialogue?.show('COMMANDER DARIUS KANE', 'The carrier is shielding its cores. Break its command screen, then take the heart out of that machine.');
-    }
+    this.game.awardMission('drones', 150);
+    this.consequences.missionOutcomes['01'] = this.consequences.escapedLeaders.some(id => id === 'silas-veyr' || id === 'lucan-threx') ? 'HOSTILE_LEADER_ESCAPED' : 'ALL_LEADERS_DEFEATED';
+    this.index = 1;
+    this.progress = 0;
+    this.render('MISSION 02 // DESTROY THE CAPITAL AIRSHIP CORES');
+    this.game.dialogue?.show('COMMANDER DARIUS KANE', 'The carrier is shielding its cores. Break its command screen, then take the heart out of that machine.');
+    return true;
   }
 
   failLeaderEscape(target) {
@@ -138,8 +140,10 @@ export class Campaign {
     this.consequences.missionOutcomes[this.missions[this.index].id] = 'LEADER_ESCAPED';
     const warning = document.querySelector('#warning');
     if (warning) warning.textContent = callsign + ' ESCAPED // INTELLIGENCE REPORTS A FUTURE JOINT ATTACK';
-    if (this.index === 0) this.renderMissionOneStatus();
-    else this.render('MISSION ' + this.missions[this.index].id + ' // ' + callsign + ' ESCAPED · SURVIVE THE CONSEQUENCES');
+    if (this.index === 0) {
+      this.renderMissionOneStatus();
+      this.advanceMissionOneIfReady();
+    } else this.render('MISSION ' + this.missions[this.index].id + ' // ' + callsign + ' ESCAPED · SURVIVE THE CONSEQUENCES');
     const escapeLines = {
       'silas-veyr': 'Keep the victory speech. We are not finished.',
       'lucan-threx': 'You broke the formation. You did not break the plan.',
