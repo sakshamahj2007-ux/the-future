@@ -32,6 +32,7 @@ export class Game {
     this.selectedAircraftId = localStorage.getItem('future-aircraft') || 'vanguard';
     this.aircraft = AIRCRAFT[this.selectedAircraftId] || AIRCRAFT.vanguard;
     this.progression = loadProgression();
+    this.pilotProfile = null;
     this.applyUpgrades();
     this.health = this.maxHealth;
     this.speed = 0;
@@ -156,10 +157,12 @@ export class Game {
 
   applyUpgrades() {
     const levels = this.progression.upgrades;
-    this.maxHealth = Math.round(this.aircraft.maxHealth * (1 + levels.armour * 0.1));
-    this.cruiseSpeed = this.aircraft.cruiseSpeed * (1 + levels.engine * 0.05);
-    this.boostSpeed = this.aircraft.boostSpeed * (1 + levels.engine * 0.05);
-    this.weaponLevel = levels.weapon;
+    const pilot=this.pilotProfile?.stats || {health:1,speed:1,boost:1,weapon:0,missiles:0};
+    this.maxHealth = Math.round(this.aircraft.maxHealth * (1 + levels.armour * 0.1) * pilot.health);
+    this.cruiseSpeed = this.aircraft.cruiseSpeed * (1 + levels.engine * 0.05) * pilot.speed;
+    this.boostSpeed = this.aircraft.boostSpeed * (1 + levels.engine * 0.05) * pilot.speed * pilot.boost;
+    this.weaponLevel = levels.weapon + (pilot.weapon || 0);
+    this.missileCapacity = 6 + (pilot.missiles || 0);
     this.health = Math.min(this.health || this.maxHealth, this.maxHealth);
   }
 
