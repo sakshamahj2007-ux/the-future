@@ -100,3 +100,26 @@ test('wingman evasive break moves away from a nearby projectile', () => {
   const mirrored = { group: { position: { x: 5 } }, side: 1, evasionStrength: 0.9 };
   assert.ok(Math.abs(combat.calculateWingmanEvasion(mirrored, { position: { x: 3 } }) - 3.78) < 1e-9);
 });
+
+
+test('wingmen evade the predicted closest approach of a fast incoming projectile', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { group: { position: new THREE.Vector3(0, 0, 0) } };
+  const crossing = { position: new THREE.Vector3(-8, 0, 0), userData: { velocity: new THREE.Vector3(20, 0, 0) } };
+  const receding = { position: new THREE.Vector3(2, 0, 0), userData: { velocity: new THREE.Vector3(20, 0, 0) } };
+  combat.enemyShots = [receding, crossing];
+  const threat = combat.findIncomingWingmanThreat(wingman);
+  assert.equal(threat.shot, crossing);
+  assert.ok(threat.time > 0 && threat.time <= .72);
+  assert.ok(threat.distance < 1e-9);
+  assert.ok(Math.abs(combat.calculateWingmanEvasion(wingman, threat)) > 4);
+});
+
+test('wingman evasion is bounded and the threat scan ignores expired projectiles', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { group: { position: new THREE.Vector3(0, 0, 0) }, side: 1, evasionStrength: 9 };
+  const expired = { position: new THREE.Vector3(0, 0, 0), userData: { dead: true, velocity: new THREE.Vector3(0, 0, 1) } };
+  combat.enemyShots = [expired];
+  assert.equal(combat.findIncomingWingmanThreat(wingman), null);
+  assert.equal(combat.calculateWingmanEvasion(wingman, { position: new THREE.Vector3(-1, 0, 0) }), 7.5);
+});
