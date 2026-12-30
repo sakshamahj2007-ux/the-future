@@ -30,11 +30,26 @@ export class Campaign {
     return this.consequences.defeatedLeaders.includes(leaderId) || this.consequences.escapedLeaders.includes(leaderId);
   }
 
+  renderMissionOneStatus() {
+    if (this.index !== 0 || this.ended) return;
+    const status = id => this.consequences.defeatedLeaders.includes(id)
+      ? 'DEFEATED'
+      : this.consequences.escapedLeaders.includes(id)
+        ? 'ESCAPED'
+        : 'ACTIVE';
+    const reaper = this.game.combat.namedAceSpawned ? status('silas-veyr') : 'NOT YET ENGAGED';
+    const crow = this.game.combat.crowEncounterStarted ? status('lucan-threx') : 'AWAITING REAPER';
+    const objective = 'MISSION 01 // HOSTILES ' + Math.min(this.progress, 6) + ' / 6 · REAPER ' + reaper + ' · CROW VECTOR ' + crow;
+    const node = document.querySelector('#objective');
+    if (node) node.textContent = objective;
+  }
+
   onLeaderDefeated(target) {
     const leaderId = target.leaderId || (target.namedAce?.callsign === 'REAPER' ? 'silas-veyr' : null);
     if (!leaderId || this.consequences.defeatedLeaders.includes(leaderId)) return;
     this.consequences.escapedLeaders = this.consequences.escapedLeaders.filter(id => id !== leaderId);
     this.consequences.defeatedLeaders.push(leaderId);
+    this.renderMissionOneStatus();
   }
 
   getMissionTwoReinforcements() {
@@ -50,7 +65,7 @@ export class Campaign {
     this.startedAt = this.game.clock.elapsedTime;
     this.ended = false;
     this.kills = 0;
-    this.render('MISSION 01 // DESTROY 6 HOSTILES · ELIMINATE REAPER + CROW VECTOR');
+    this.renderMissionOneStatus();
     this.game.dialogue?.show('COMMANDER DARIUS KANE', 'Six hostiles. Two enemy aces. Bring the squadron home. That is the mission—not the body count.');
   }
 
@@ -65,6 +80,7 @@ export class Campaign {
     if (this.complete || this.index !== 0) return;
     this.progress++;
     this.kills++;
+    this.renderMissionOneStatus();
     if (this.progress === 3 && !this.aceIntroduced) {
       this.aceIntroduced = true;
       this.game.combat.spawnNamedAce();
@@ -98,7 +114,8 @@ export class Campaign {
     this.consequences.missionOutcomes[this.missions[this.index].id] = 'LEADER_ESCAPED';
     const warning = document.querySelector('#warning');
     if (warning) warning.textContent = callsign + ' ESCAPED // INTELLIGENCE REPORTS A FUTURE JOINT ATTACK';
-    this.render('MISSION ' + this.missions[this.index].id + ' // ' + callsign + ' ESCAPED · SURVIVE THE CONSEQUENCES');
+    if (this.index === 0) this.renderMissionOneStatus();
+    else this.render('MISSION ' + this.missions[this.index].id + ' // ' + callsign + ' ESCAPED · SURVIVE THE CONSEQUENCES');
     const escapeLines = {
       'silas-veyr': 'Keep the victory speech. We are not finished.',
       'lucan-threx': 'You broke the formation. You did not break the plan.',
