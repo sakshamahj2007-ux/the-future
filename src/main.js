@@ -117,6 +117,18 @@ document.querySelector('#hq-exterior').addEventListener('click', () => {
   document.querySelector('#hq-deck-detail').textContent = 'EXTERIOR // AEGIS-PRIME flight deck overview.';
   document.querySelectorAll('[data-hq-room]').forEach(item => item.classList.toggle('selected', item.dataset.hqRoom === 'bridge'));
 });
+document.querySelector('#hq-console-action').addEventListener('click', () => {
+  const kind=game.hqLastConsoleKind;
+  if(!kind) return;
+  if(kind==='command'){
+    hqScreen.classList.add('hidden'); game.leaveHeadquarters();
+    brief.classList.add('hidden'); menu.classList.add('hidden'); hud.classList.remove('hidden'); game.start();
+    return;
+  }
+  hqScreen.classList.add('hidden'); game.leaveHeadquarters(); brief.classList.remove('hidden');
+  const target=kind==='hangar' ? document.querySelector('.aircraft-grid') : kind==='engineering' ? document.querySelector('.upgrade-bay') : kind==='intel' ? document.querySelector('#character-dossier') : document.querySelector('.briefing-heading');
+  target?.scrollIntoView({block:'start',behavior:'smooth'});
+});
 document.querySelector('#hq-hangar').addEventListener('click', () => {
   hqScreen.classList.add('hidden');
   game.leaveHeadquarters();
