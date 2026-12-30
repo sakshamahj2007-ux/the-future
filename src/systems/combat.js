@@ -28,6 +28,7 @@ export class Combat {
     this.lockDisruption = 0;
     this.vexaEncounterStarted = false;
     this.crowEncounterStarted = false;
+    this.frostEncounterStarted = false;
   }
 
   deployFlares() {
@@ -113,7 +114,7 @@ export class Combat {
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false; this.frostEncounterStarted = false;
   }
 
   spawnWingmen() {
@@ -327,6 +328,41 @@ export class Combat {
       const objective=document.querySelector('#objective'); if(objective) objective.textContent='MISSION 01 // BREAK CROW VECTOR’S ADAPTIVE PINCER ATTACKS';
       return;
     }
+    if (characterId === 'helena-frost') {
+      const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.9,roughness:.22,emissive:craft.palette.emissive,emissiveIntensity:.85});
+      const trim = new THREE.MeshStandardMaterial({color:craft.palette.accent,metalness:.62,roughness:.2,emissive:craft.palette.emissive,emissiveIntensity:1.35});
+      const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.76,7.4,6),hull);
+      fuselage.rotation.x=-Math.PI/2; group.add(fuselage);
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(.48,12,8),new THREE.MeshStandardMaterial({color:0x203744,metalness:.8,roughness:.14,emissive:0x32617a,emissiveIntensity:.7}));
+      canopy.scale.set(.9,.55,1.9); canopy.position.set(0,.48,-.65); group.add(canopy);
+      for (const side of [-1,1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(4.5,.22,2.2),hull);
+        wing.position.set(side*2.15,-.05,.45); wing.rotation.y=side*.2; group.add(wing);
+        const leadingEdge = new THREE.Mesh(new THREE.BoxGeometry(4.6,.09,.22),trim);
+        leadingEdge.position.set(side*2.15,.12,-.48); leadingEdge.rotation.y=side*.2; group.add(leadingEdge);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(.2,1.5,1.9),trim);
+        fin.position.set(side*1.15,.72,2.45); fin.rotation.z=side*-.12; group.add(fin);
+        const engine = new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,1.35,10),trim);
+        engine.rotation.x=Math.PI/2; engine.position.set(side*.9,-.05,3.25); group.add(engine);
+        const glow = new THREE.PointLight(craft.palette.accent,1.8,10);
+        glow.position.set(side*.9,-.05,3.8); group.add(glow);
+      }
+      const guard = new THREE.Group();
+      for (let i=0;i<3;i++) {
+        const plate = new THREE.Mesh(new THREE.OctahedronGeometry(1.15,0),new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.78,wireframe:true}));
+        const angle=i*Math.PI*2/3;
+        plate.position.set(Math.cos(angle)*3.6,Math.sin(angle)*1.45,.2);
+        plate.scale.set(.75,1.25,.18);
+        guard.add(plate);
+      }
+      group.add(guard);
+      group.position.set(0,8,-155); this.game.scene.add(group);
+      const archetype={id:craft.id,hp:craft.combat.health,speed:craft.combat.speed,fireRate:craft.combat.fireRate,color:craft.palette.accent,emissive:craft.palette.emissive,scale:1.15,style:'ace'};
+      this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Helena Frost',namedAce:{name:'Helena Frost',callsign:'ICEVEIL',craft:craft.name},fire:1.35,phase:1.9,maneuver:0,maneuverTimer:1.8,strafeDir:1,evasion:0,attackRun:false,guard,guardCooldown:2.2,guardTime:0});
+      const warning=document.querySelector('#warning'); if(warning) warning.textContent='DEFENSIVE ACE // HELENA FROST · FROST LANCE INBOUND';
+      const objective=document.querySelector('#objective'); if(objective) objective.textContent='MISSION 03 // BREAK FROST LANCE’S ROTATING DEFENCE WINDOW';
+      return;
+    }
     if (characterId === 'vexa-rhyne') {
       const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.92,roughness:.16,emissive:craft.palette.emissive,emissiveIntensity:.55,transparent:true,opacity:1});
       const trim = new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.9});
@@ -506,6 +542,21 @@ export class Combat {
       if (target.namedAce) target.group.position.x = THREE.MathUtils.clamp(target.group.position.x + Math.sin(this.game.clock.elapsedTime * 4.2) * 3.2 * dt, -17, 17);
       target.group.rotation.y += dt * (target.evasion > 0 ? 4.2 : 1.7) * agility;
       target.group.rotation.z = THREE.MathUtils.damp(target.group.rotation.z, -target.strafeDir * (target.evasion > 0 ? .55 : .2), 4, dt);
+      if (target.leaderId === 'helena-frost' && target.hp > 0) {
+        target.guardCooldown -= dt;
+        target.guardTime = Math.max(0,target.guardTime-dt);
+        if (target.guardCooldown <= 0 && target.guardTime <= 0) {
+          target.guardCooldown = 9.2;
+          target.guardTime = 2.7;
+          const warning=document.querySelector('#warning');
+          if(warning) warning.textContent='FROST LANCE // AEGIS SCREEN ACTIVE · HOLD FIRE, REPOSITION';
+        }
+        target.guard.rotation.z += dt * (target.guardTime > 0 ? 2.8 : .65);
+        target.guard.children.forEach((plate,index)=>{
+          plate.material.opacity = target.guardTime > 0 ? .95 : .24;
+          plate.position.z = Math.sin(this.game.clock.elapsedTime*1.8+index*2.1)*.35;
+        });
+      }
       if (target.leaderId === 'seren-valk' && target.hp > 0) {
         target.jamCooldown -= dt;
         target.jamPulse = Math.max(0, (target.jamPulse || 0) - dt);
@@ -640,6 +691,11 @@ export class Combat {
       }
       for (const target of this.targets) {
         if (target.hp > 0 && shot.position.distanceTo(target.group.position) < 2.3) {
+          if (target.leaderId === 'helena-frost' && target.guardTime > 0) {
+            this.createExplosion(shot.position.clone(),0x9ce4f2,.28);
+            const warning=document.querySelector('#warning'); if(warning) warning.textContent='FROST LANCE // SHOTS ABSORBED BY AEGIS SCREEN';
+            shot.userData.dead=true; this.game.scene.remove(shot); break;
+          }
           target.hp -= 1 + this.game.weaponLevel;
           target.group.children[0].material.emissiveIntensity = 2.6;
           if (target.namedAce) { const warning = document.querySelector('#warning'); if (warning) warning.textContent = 'REAPER ACE // '+target.namedAce.name+' · ARMOUR '+Math.max(0,target.hp)+'/'+target.maxHp; }
@@ -710,6 +766,11 @@ export class Combat {
       missile.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1), direction);
       if (missile.mesh.position.distanceTo(lock.kind === 'drone' ? lock.target.group.position : lock.target.getWorldPosition(new THREE.Vector3())) < 2.2) {
         if (lock.kind === 'drone' && lock.target.hp > 0) {
+          if (lock.target.leaderId === 'helena-frost' && lock.target.guardTime > 0) {
+            const warning=document.querySelector('#warning'); if(warning) warning.textContent='FROST LANCE // GUIDED MISSILE DEFLECTED · WAIT FOR SCREEN TO DROP';
+            this.createExplosion(missile.mesh.position.clone(),0x9ce4f2,.95);
+            this.game.scene.remove(missile.mesh); missile.dead=true; continue;
+          }
           lock.target.hp = 0; this.game.scene.remove(lock.target.group);
           this.createExplosion(lock.target.group.position.clone(),0xff8a62,1.25);
           if(lock.target.decoy){this.addScore(10);}else{this.addScore(100); this.totalKills++; this.game.campaign.onDroneDestroyed();}
@@ -754,6 +815,10 @@ export class Combat {
     if (this.game.campaign.index === 2 && this.serenEncounterStarted && !this.targets.some(target => target.leaderId === 'seren-valk' && target.hp > 0) && !this.vexaEncounterStarted) {
       this.vexaEncounterStarted = true;
       this.spawnLeaderCraft('vexa-rhyne');
+    }
+    if (this.game.campaign.index === 2 && this.vexaEncounterStarted && !this.targets.some(target => target.leaderId === 'vexa-rhyne' && target.hp > 0) && !this.frostEncounterStarted) {
+      this.frostEncounterStarted = true;
+      this.spawnLeaderCraft('helena-frost');
     }
     if (this.game.campaign.index === 1) {
       this.bossTimer += dt;
