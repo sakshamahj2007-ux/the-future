@@ -96,3 +96,13 @@
 @media(max-width:480px){.pilot-selection{padding:78px 12px 18px}.pilot-choice-grid{grid-template-columns:1fr}.pilot-choice{min-height:130px}}
 
 .pilot-selection.hidden{display:none}
+
+
+/* Cinematic radio dialogue subtitles */
+.radio-dialogue{position:fixed;z-index:12;left:50%;bottom:9vh;transform:translateX(-50%);width:min(760px,88vw);padding:17px 22px 19px;background:linear-gradient(110deg,rgba(5,17,27,.96),rgba(8,31,42,.91));border:1px solid rgba(107,229,219,.52);border-left:3px solid #6be5db;box-shadow:0 16px 55px #0009;pointer-events:none;backdrop-filter:blur(12px)}
+.radio-kicker{font-size:9px;letter-spacing:2.2px;color:#6be5db;font-weight:700}
+.radio-speaker{margin-top:7px;font:800 17px 'Barlow Condensed';letter-spacing:1.6px;color:#f0fbff}
+.radio-line{margin:5px 0 0;font:600 clamp(14px,1.7vw,19px)/1.45 Rajdhani;color:#d8e8ed}
+.radio-enter{animation:radio-arrive .28s ease-out both}
+@keyframes radio-arrive{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:600px){.radio-dialogue{bottom:12vh;width:92vw;padding:13px 15px}.radio-kicker{font-size:8px}.radio-speaker{font-size:15px}.radio-line{font-size:14px}}
