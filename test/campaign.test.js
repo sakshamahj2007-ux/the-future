@@ -32,12 +32,14 @@ test('Mission 1 cannot advance until the REAPER and CROW ace encounters are clea
   assert.equal(awards.length, 0);
 
   reaper.hp = 0;
+  campaign.onLeaderDefeated(reaper);
   game.combat.crowEncounterStarted = true;
   game.combat.targets.push(crow);
   campaign.onDroneDestroyed();
 
   assert.equal(campaign.index, 0, 'Mission 1 must remain active while CROW VECTOR is alive');
   crow.hp = 0;
+  campaign.onLeaderDefeated(crow);
   campaign.onDroneDestroyed();
 
   assert.equal(campaign.index, 1, 'Mission 2 should begin after the required takedowns and both ace defeats');
@@ -58,6 +60,7 @@ test('CROW VECTOR spawns only after REAPER is defeated and Mission 1 has enough 
   assert.deepEqual(spawned, [], 'CROW must not appear while REAPER is still alive');
 
   reaper.hp = 0;
+  combat.game.campaign.isLeaderResolved = id => id === 'silas-veyr';
   combat.updateMissionOneLeaderEncounters();
   assert.deepEqual(spawned, ['lucan-threx']);
 
@@ -66,36 +69,22 @@ test('CROW VECTOR spawns only after REAPER is defeated and Mission 1 has enough 
 });
 
 
-test('Mission 1 fails if REAPER or CROW VECTOR escapes alive', () => {
+test('Mission 1 leader escapes are recorded as future threats, not forced failures', () => {
   globalThis.document = { querySelector: () => null };
-  let result = null;
-  globalThis.dispatchEvent = event => {
-    if (event.type === 'sortie-ended') result = event.detail;
-  };
-  globalThis.CustomEvent = class CustomEvent {
-    constructor(type, options) { this.type = type; this.detail = options.detail; }
-  };
-  globalThis.Event = class Event { constructor(type) { this.type = type; } };
-
   const game = {
-    scene: { remove() {} },
-    clock: { elapsedTime: 42 },
-    paused: false,
-    aircraft: { name: 'VANGUARD' },
-    combat: { targets: [], totalKills: 4, score: 200 },
+    scene: { remove() {} }, clock: { elapsedTime: 42 }, paused: false,
+    aircraft: { name: 'VANGUARD' }, combat: { targets: [], totalKills: 4, score: 200 },
     awardMission() {}
   };
   const campaign = new Campaign(game);
   game.campaign = campaign;
   campaign.start();
-
-  campaign.failLeaderEscape({ namedAce: { callsign: 'REAPER' } });
-  assert.equal(campaign.ended, true);
-  assert.equal(result?.success, false);
-  assert.match(result?.reason || '', /REAPER ESCAPED/);
-
+  campaign.failLeaderEscape({ namedAce: { callsign: 'REAPER' }, leaderId: 'silas-veyr' });
+  assert.equal(campaign.ended, false);
+  assert.deepEqual(campaign.consequences.escapedLeaders, ['silas-veyr']);
   campaign.failLeaderEscape({ leaderId: 'lucan-threx' });
-  assert.match(result?.reason || '', /REAPER ESCAPED/, 'the first failure must remain authoritative');
+  assert.deepEqual(campaign.consequences.escapedLeaders, ['silas-veyr', 'lucan-threx']);
+  assert.deepEqual(campaign.getMissionTwoReinforcements(), ['silas-veyr', 'lucan-threx']);
 });
 
 
