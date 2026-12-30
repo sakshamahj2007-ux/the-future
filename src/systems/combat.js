@@ -200,11 +200,27 @@ export class Combat {
         engine.rotation.x=Math.PI/2; engine.position.set(side*.72,.02,.85); group.add(engine);
       }
       this.game.scene.add(group);
-      this.wingmen.push({group,...pilot,fire:1.2+Math.random(),phase:Math.random()*6,shotsFired:0,kills:0,active:true});
+      this.wingmen.push({group,...pilot,fire:1.2+Math.random(),phase:Math.random()*6,shotsFired:0,kills:0,hp:3,respawnTimer:0,active:true});
     }
     this.wingmenSpawned = true;
     const warning=document.querySelector('#warning');
     if(warning) warning.textContent='SQUADRON CHECK // NOVA AND RAZOR ON YOUR WING';
+  }
+
+  damageWingman(wingman, damage = 1) {
+    if (!wingman || !wingman.active || damage <= 0) return false;
+    wingman.hp = Math.max(0, (wingman.hp ?? 3) - damage);
+    if (wingman.hp === 0) {
+      wingman.active = false;
+      wingman.respawnTimer = 10;
+      wingman.group.visible = false;
+      const warning = document.querySelector('#warning');
+      if (warning) warning.textContent = wingman.callsign + ' // AIRCRAFT DISABLED · RESERVE PILOT INBOUND';
+      return true;
+    }
+    const warning = document.querySelector('#warning');
+    if (warning) warning.textContent = wingman.callsign + ' // WINGMAN HIT · ' + wingman.hp + ' ARMOUR';
+    return false;
   }
 
   recordLeaderDefeat(target) {
@@ -630,7 +646,7 @@ export class Combat {
       wingman.group.rotation.z=THREE.MathUtils.damp(wingman.group.rotation.z,-wingman.side*.08,3,dt);
       wingman.fire-=dt;
       const target=this.selectWingmanTarget(wingman);
-      if(target&&wingman.fire<=0){
+      if(wingman.active && target && wingman.fire<=0){
         wingman.fire=2.1+Math.random()*.7;
         const shot=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),new THREE.MeshBasicMaterial({color:wingman.color}));
         shot.position.copy(wingman.group.position); shot.userData.target=target; shot.userData.owner=wingman; shot.userData.velocity=target.group.position.clone().sub(shot.position).normalize().multiplyScalar(150); wingman.shotsFired++;
