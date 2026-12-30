@@ -1,0 +1,34 @@
+# Dominion Signature Aircraft Registry
+
+These are the signature craft assigned to the Dominion's senior command, elite aces and specialist antagonists. A signature craft is a character asset: it should be recognisable by silhouette, sound, movement, paint and tactical behaviour, not merely a colour swap.
+
+| Character | Callsign | Signature craft | Operational identity |
+|---|---|---|---|
+| Admiral Kael Draven | THE ARCHON | DREAD SOVEREIGN | Command strikecraft and airborne command node |
+| Seren Valk | WIDOW | VEIL EMPRESS | Stealth command interceptor and electronic deception |
+| Torvan Kreel | WARLORD | IRON TYRANT | Siege gunship and area denial |
+| Silas Veyr | REAPER | REAPER-IX | High-mobility ace interceptor |
+| Vexa Rhyne | NIGHTJAR | NIGHTJAR | Low-observable infiltration fighter |
+| Helena Frost | ICEVEIL | FROST LANCE | All-weather defensive interceptor |
+| Lucan Threx | CROW | CROW VECTOR | Formation-control fighter |
+| Ilyra Kade | VESPER | VESPER WING | Squadron command interceptor |
+| Cira Dorne | REDSHIFT | REDLINE PROTOTYPE | Unstable experimental strike fighter |
+| Varek Sile | MONOLITH | MONOLITH CARRIER | Mobile fleet command ship; not a dogfighter |
+| Oryn Vale | ASHEN | ASHEN GHOST | AEGIS-derived counter-doctrine interceptor |
+| Soren Black | BLACKGLASS | BLACKGLASS EYE | Stealth reconnaissance and signal aircraft |
+| Dax Corvin | IRONSAINT | IRONSAINT TESTBED | Modular experimental weapons demonstrator |
+
+## Gameplay implementation status
+
+- The roster and craft specifications are now data-driven in src/systems/enemy_leader_aircraft.js.
+- Character dossiers in src/systems/characters.js now reference their signature craft.
+- Silas Veyr's REAPER-IX is connected to the live named-ace encounter and its palette, health, speed and firing cadence are read from the registry.
+- The remaining signature craft are assigned and specified, but are not yet individually spawned as fully modelled boss encounters. Their unique systems are future implementation work; descriptions above are design targets, not claims of completed gameplay.
+
+## Visual production rules
+
+1. Keep a distinct silhouette at long range before the player can read paint or insignia.
+2. Give each craft a unique engine note, contrail, weapon signature and defeat effect when audio/FX production begins.
+3. Make tactical behaviour match the leader's personality and role.
+4. Build readable weaknesses and counterplay; signature craft must not simply have inflated health.
+5. Carrier and command ships remain capital assets, not implausibly agile fighter aircraft.
