@@ -85,6 +85,10 @@ test('Mission 1 leader escapes are recorded as future threats, not forced failur
   campaign.failLeaderEscape({ leaderId: 'lucan-threx' });
   assert.deepEqual(campaign.consequences.escapedLeaders, ['silas-veyr', 'lucan-threx']);
   assert.deepEqual(campaign.getMissionTwoReinforcements(), ['silas-veyr', 'lucan-threx']);
+  campaign.index = 1;
+  campaign.failLeaderEscape({ leaderId: 'kael-draven', leaderName: 'Admiral Kael Draven', namedAce: { callsign: 'THE ARCHON' } });
+  assert.equal(campaign.consequences.missionOutcomes['02'], 'LEADER_ESCAPED');
+  assert.deepEqual(campaign.getMissionThreeReinforcements(), ['silas-veyr', 'lucan-threx', 'kael-draven']);
 });
 
 
