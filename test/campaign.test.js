@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Campaign } from '../src/systems/campaign.js';
+
+test('Mission 1 cannot advance until the REAPER and CROW ace encounters are cleared', () => {
+  globalThis.document = { querySelector: () => null };
+
+  const awards = [];
+  const reaper = { namedAce: { callsign: 'REAPER' }, hp: 14 };
+  const crow = { leaderId: 'lucan-threx', hp: 12 };
+  const game = {
+    scene: { remove() {} },
+    clock: { elapsedTime: 0 },
+    awardMission: (...args) => awards.push(args),
+    combat: {
+      targets: [],
+      namedAceSpawned: false,
+      crowEncounterStarted: false,
+      spawnNamedAce() {
+        this.namedAceSpawned = true;
+        this.targets.push(reaper);
+      }
+    }
+  };
+
+  const campaign = new Campaign(game);
+  campaign.start();
+
+  for (let i = 0; i < 6; i++) campaign.onDroneDestroyed();
+  assert.equal(campaign.index, 0, 'six ordinary takedowns must not skip the active ace encounters');
+  assert.equal(awards.length, 0);
+
+  reaper.hp = 0;
+  game.combat.crowEncounterStarted = true;
+  game.combat.targets.push(crow);
+  campaign.onDroneDestroyed();
+
+  assert.equal(campaign.index, 0, 'Mission 1 must remain active while CROW VECTOR is alive');
+  crow.hp = 0;
+  campaign.onDroneDestroyed();
+
+  assert.equal(campaign.index, 1, 'Mission 2 should begin after the required takedowns and both ace defeats');
+  assert.deepEqual(awards, [['drones', 150]]);
+});
