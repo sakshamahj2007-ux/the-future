@@ -141,7 +141,10 @@ export class Game {
         intel:'INTELLIGENCE ARCHIVE // Dominion activity is rising near Frostline. An unidentified signal appears in several intercepted transmissions.',
         quarters:'PERSONAL CREW TERMINAL // Pilot records synced. Current aircraft: '+this.aircraft.name+'. Squadron status: active.'
       };
+      const action=document.querySelector('#hq-console-action');
+      this.hqLastConsoleKind=station?.userData.kind||null;
       if(panel) panel.textContent=person ? person.userData.name+' // '+person.userData.role+' — “'+person.userData.dialogue+'”' : station ? station.userData.label+' — '+consoleReports[station.userData.kind] : 'NO INTERACTION IN RANGE // Move closer to a crew member or glowing terminal.';
+      if(action){ action.classList.toggle('hidden',!station); action.textContent=station ? ({command:'AUTHORISE SORTIE',hangar:'OPEN FLEET HANGAR',engineering:'OPEN UPGRADE BAY',intel:'OPEN CHARACTER DOSSIER',quarters:'OPEN PILOT RECORD'})[station.userData.kind] : 'OPEN SYSTEM'; }
     }
     if(!k.KeyE) this.hqInteractLatch=false;
   }
