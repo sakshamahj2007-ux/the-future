@@ -314,7 +314,7 @@ export class Combat {
     for (const shot of this.enemyShots) {
       shot.position.addScaledVector(shot.userData.velocity, dt);
       if (shot.position.distanceTo(this.game.jet.position) < 1.7) {
-        this.game.damage(7);
+        this.game.damage(shot.userData.damage || 7);
         shot.userData.dead = true;
       } else if (shot.position.z > 24) {
         shot.userData.dead = true;
@@ -323,13 +323,34 @@ export class Combat {
     }
     this.enemyShots = this.enemyShots.filter(s => !s.userData.dead);
 
-    if (this.game.campaign.index === 1 && !this.boss) {
+    if (this.game.campaign.index === 1) {
       this.bossTimer += dt;
-      if (this.bossTimer > 4) this.spawnBoss();
+      if (!this.boss && this.bossTimer > 4) this.spawnBoss();
     }
     if (this.boss) {
-      this.boss.position.z += 18 * dt;
-      this.boss.position.x = Math.sin(this.bossTimer * 0.7) * 5;
+      this.boss.position.z += 15 * dt;
+      this.boss.position.x = Math.sin(this.bossTimer * 0.72) * 7;
+      this.boss.position.y = 8 + Math.sin(this.bossTimer * 1.1) * 1.2;
+      this.boss.rotation.z = Math.sin(this.bossTimer * 0.72) * .055;
+      this.boss.userData.fireCooldown -= dt;
+      if (this.boss.userData.fireCooldown <= 0 && this.boss.position.z < -35) {
+        this.boss.userData.fireCooldown = THREE.MathUtils.randFloat(2.4, 3.3);
+        const playerPosition = this.game.jet.position.clone();
+        for (const side of [-1, 1]) {
+          const muzzle = this.boss.localToWorld(new THREE.Vector3(side * 7, -1.1, 2.5));
+          const shot = new THREE.Mesh(
+            new THREE.SphereGeometry(.34, 10, 8),
+            new THREE.MeshBasicMaterial({color:0xff4d42})
+          );
+          shot.position.copy(muzzle);
+          shot.userData.velocity = playerPosition.sub(muzzle).normalize().multiplyScalar(88);
+          shot.userData.damage = 10;
+          shot.userData.heavy = true;
+          this.game.scene.add(shot);
+          this.enemyShots.push(shot);
+        }
+        document.querySelector('#warning').textContent = 'CARRIER BATTERIES // INCOMING HEAVY VOLLEY';
+      }
       if (this.boss.position.z > 18) {
         this.game.damage(25);
         this.game.scene.remove(this.boss);
@@ -374,6 +395,17 @@ export class Combat {
       weakpoints.push(point);
     }
     b.userData.weakpoints = weakpoints;
+    b.userData.fireCooldown = 2.2;
+    for (const x of [-7, 7]) {
+      const turret = new THREE.Group();
+      turret.position.set(x, -1.1, 2.5);
+      const mount = new THREE.Mesh(new THREE.CylinderGeometry(.75, .95, .65, 12), new THREE.MeshStandardMaterial({color:0x172b35,metalness:.85,roughness:.3}));
+      turret.add(mount);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,2.2,10), new THREE.MeshStandardMaterial({color:0x526a73,metalness:.9,roughness:.25}));
+      barrel.rotation.x = Math.PI / 2; barrel.position.z = 1.15; turret.add(barrel);
+      const muzzle = new THREE.PointLight(0xff493d,1.8,8); muzzle.position.z = 2.3; turret.add(muzzle);
+      b.add(turret);
+    }
     b.position.set(0, 8, -220);
     this.game.scene.add(b);
     this.boss = b;
