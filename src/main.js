@@ -21,7 +21,7 @@ const lockedPilot = PLAYABLE_PILOTS.find(pilot => pilot.id === lockedPilotId) ||
 
 function pilotStatsText(pilot) {
   const s=pilot.stats;
-  const parts=[`ARMOUR ${Math.round(s.health*100)}%`,`SPEED ${Math.round(s.speed*100)}%`,`BOOST ${Math.round(s.boost*100)}%`,`CANNON +${s.weapon}`,`MISSILES +${s.missiles}`];
+  const parts=[`ARMOUR ${Math.round(s.health*100)}%`,`SPEED ${Math.round(s.speed*100)}%`,`BOOST ${Math.round(s.boost*100)}%`,`CANNON +${s.weapon}`];
   return parts.join(' · ') + ' · Q: ' + getPilotAbility(pilot).name;
 }
 function renderPilotChoices() {
