@@ -513,6 +513,11 @@ export class Combat {
       const target=shot.userData.target;
       if(!target||target.hp<=0||!this.targets.includes(target)||shot.position.distanceTo(target.group.position)<2.4){
         if(target&&target.hp>0&&this.targets.includes(target)&&shot.position.distanceTo(target.group.position)<2.4){
+          if(target.commandShielded){
+            this.createExplosion(shot.position.clone(),0xb9d5e8,.22);
+            this.game.scene.remove(shot); shot.userData.dead=true;
+            continue;
+          }
           target.hp-=1;
           target.group.children[0].material.emissiveIntensity=2.1;
           this.wingmanAssists++;
