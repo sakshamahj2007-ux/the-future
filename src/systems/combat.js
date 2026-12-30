@@ -15,6 +15,7 @@ export class Combat {
     this.bossTimer = 0;
     this.score = 0;
     this.effects = [];
+    this.totalKills = 0;
   }
 
   createExplosion(position, color = 0xffa36d, scale = 1) {
@@ -143,6 +144,7 @@ export class Combat {
             this.createExplosion(target.group.position.clone(), 0xff8a62, .85);
             this.game.scene.remove(target.group);
             this.addScore(100);
+            this.totalKills++;
             this.game.campaign.onDroneDestroyed();
             if (this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
           }
