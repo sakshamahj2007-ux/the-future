@@ -106,3 +106,24 @@
 .radio-enter{animation:radio-arrive .28s ease-out both}
 @keyframes radio-arrive{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:600px){.radio-dialogue{bottom:12vh;width:92vw;padding:13px 15px}.radio-kicker{font-size:8px}.radio-speaker{font-size:15px}.radio-line{font-size:14px}}
+
+/* Mission 1 deployment briefing */
+.mission-briefing{position:fixed;z-index:35;inset:0;display:grid;place-items:center;overflow:auto;padding:88px 22px 28px;background:radial-gradient(ellipse at 50% 5%,#153747f2,#040b13f7 72%)}
+.mission-briefing.hidden{display:none}
+.mission-briefing-panel{width:min(900px,100%);padding:clamp(20px,3.4vw,38px);background:linear-gradient(145deg,#0b1e2aF5,#07131df5);border:1px solid #6be5db66;box-shadow:0 24px 90px #000b}
+.mission-briefing-index{margin-top:18px;color:#8db7c0;font-size:10px;font-weight:700;letter-spacing:2px}
+.mission-briefing-index span{color:#6be5db;padding:0 5px}
+.mission-briefing-panel h2{margin:8px 0 10px;font:900 clamp(38px,7vw,76px)/.88 'Barlow Condensed';letter-spacing:1px;color:#f1fbff}
+.mission-briefing-panel h2 em{font-style:normal;color:#73e9df}
+.mission-briefing-lead{max-width:700px;color:#b6cbd1;font:500 15px/1.6 Rajdhani}
+.mission-briefing-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:22px 0 14px}
+.mission-briefing-grid article{min-height:112px;padding:14px;background:#07131dcc;border:1px solid #6be5db2b}
+.mission-briefing-grid small{display:block;color:#79b0b9;font-size:8px;letter-spacing:1.5px}
+.mission-briefing-grid b{display:block;margin-top:7px;color:#e6f7f8;font:800 15px 'Barlow Condensed';letter-spacing:1px}
+.mission-briefing-grid p{margin:6px 0 0;color:#9db6bf;font:500 12px/1.45 Rajdhani}
+.mission-briefing-grid .mission-threat{color:#f0b47a}
+.mission-briefing-pilot{padding:11px 13px;background:#10313a;border-left:2px solid #6be5db;color:#9af3e9;font-size:9px;letter-spacing:1.2px}
+.mission-briefing-controls{margin-top:12px;color:#91aeb7;font-size:9px;line-height:1.8;letter-spacing:.9px}
+.mission-briefing-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.mission-briefing-actions button{min-width:180px;padding:13px;font-size:10px;letter-spacing:1px}
+@media(max-width:620px){.mission-briefing{padding:76px 12px 18px}.mission-briefing-grid{grid-template-columns:1fr}.mission-briefing-grid article{min-height:0}.mission-briefing-actions{flex-direction:column-reverse}.mission-briefing-actions button{width:100%}}
