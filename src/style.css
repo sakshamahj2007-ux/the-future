@@ -40,3 +40,8 @@
 .hq-actions #hq-return{grid-column:1/-1}
 .hq-actions button{min-width:0}
 @media(max-width:760px){.hq-rooms{grid-template-columns:1fr 1fr}.hq-room{padding:8px}.hq-room b{font-size:11px}.hq-actions{grid-template-columns:1fr 1fr}}
+
+
+/* Living crew and first-person headquarters navigation */
+.hq-interaction{margin-top:7px;padding:10px 11px;background:#071722e8;border:1px solid #6be5db55;color:#8fe9df;font-size:9px;line-height:1.45;letter-spacing:1px}
+.hq-room:focus-visible,.hq-region:focus-visible{outline:2px solid #a7fff5;outline-offset:2px}
