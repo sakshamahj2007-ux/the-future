@@ -83,6 +83,15 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
 
+  viewHeadquartersExterior() {
+    if (!this.inHeadquarters) return;
+    this.headquarters.showExterior();
+    this.camera.far = 1800;
+    this.camera.position.set(105, 75, 165);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateProjectionMatrix();
+  }
+
   leaveHeadquarters() {
     this.inHeadquarters = false;
     this.headquarters.showExterior();
