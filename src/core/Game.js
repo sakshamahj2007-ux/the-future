@@ -116,10 +116,7 @@ export class Game {
     }
     if (label) label.textContent = healthPercent + '%';
     if (this.health <= 0) {
-      this.paused = true;
-      document.querySelector('#warning').textContent = 'AIRFRAME LOST // SORTIE FAILED';
-      document.querySelector('#objective').textContent = 'MISSION FAILED // PRESS ESC TO REVIEW';
-      dispatchEvent(new Event('game-pause'));
+      this.campaign.finish(false, 'AIRFRAME LOST');
     }
   }
 
