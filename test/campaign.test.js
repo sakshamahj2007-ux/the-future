@@ -174,3 +174,35 @@ test('defeating an escaped leader replaces its escape with a defeat record', () 
   assert.deepEqual(campaign.consequences.escapedLeaders, []);
   assert.deepEqual(campaign.consequences.defeatedLeaders, ['lucan-threx']);
 });
+
+
+test('Mission 1 advances when both aces escape after the six-takedown threshold', () => {
+  globalThis.document = { querySelector: () => null };
+  const awards = [];
+  const game = {
+    scene: { remove() {} },
+    clock: { elapsedTime: 0 },
+    aircraft: { name: 'VANGUARD' },
+    combat: {
+      targets: [], totalKills: 6, score: 600,
+      namedAceSpawned: false, crowEncounterStarted: false,
+      spawnNamedAce() { this.namedAceSpawned = true; }
+    },
+    awardMission: (...args) => awards.push(args)
+  };
+  const campaign = new Campaign(game);
+  game.campaign = campaign;
+  campaign.start();
+
+  for (let i = 0; i < 6; i++) campaign.onDroneDestroyed();
+  assert.equal(campaign.index, 0, 'six takedowns alone must not bypass unresolved aces');
+
+  campaign.failLeaderEscape({ leaderId: 'silas-veyr', namedAce: { callsign: 'REAPER' } });
+  assert.equal(campaign.index, 0, 'CROW must still be resolved after REAPER escapes');
+
+  game.combat.crowEncounterStarted = true;
+  campaign.failLeaderEscape({ leaderId: 'lucan-threx', namedAce: { callsign: 'CROW' } });
+  assert.equal(campaign.index, 1, 'Mission 1 should advance as soon as its final ace escapes');
+  assert.equal(campaign.consequences.missionOutcomes['01'], 'HOSTILE_LEADER_ESCAPED');
+  assert.deepEqual(awards, [['drones', 150]]);
+});
