@@ -26,6 +26,7 @@ export class Combat {
     this.wingmenSpawned = false;
     this.wingmanAssists = 0;
     this.lockDisruption = 0;
+    this.vexaEncounterStarted = false;
   }
 
   deployFlares() {
@@ -111,7 +112,7 @@ export class Combat {
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false;
   }
 
   spawnWingmen() {
@@ -306,6 +307,25 @@ export class Combat {
       if(objective) objective.textContent='MISSION 03 // BREAK VEIL EMPRESS JAMMING TO RESTORE MISSILE LOCK';
       return;
     }
+    if (characterId === 'vexa-rhyne') {
+      const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.92,roughness:.16,emissive:craft.palette.emissive,emissiveIntensity:.55,transparent:true,opacity:1});
+      const trim = new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.9});
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(5.4,8.8,4),hull);
+      wing.rotation.x=-Math.PI/2; wing.scale.set(1,.16,1.1); group.add(wing);
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(1.15,.7,9.4),hull); spine.position.y=.35; group.add(spine);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(.7,4.8,5),hull); nose.rotation.x=-Math.PI/2; nose.position.z=-6.1; group.add(nose);
+      for(const side of [-1,1]){
+        const fin=new THREE.Mesh(new THREE.BoxGeometry(.18,1.5,2.4),hull); fin.position.set(side*2.4,.7,2.7); fin.rotation.z=side*.24; group.add(fin);
+        const aperture=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,3.1),trim); aperture.position.set(side*.65,-.12,2.1); group.add(aperture);
+      }
+      const sensor=new THREE.Mesh(new THREE.OctahedronGeometry(.42,1),trim); sensor.position.set(0,.55,-1.6); group.add(sensor);
+      group.position.set(0,7,-165); this.game.scene.add(group);
+      const archetype={id:craft.id,hp:craft.combat.health,speed:craft.combat.speed,fireRate:craft.combat.fireRate,color:craft.palette.accent,emissive:craft.palette.emissive,scale:1.2,style:'stealth'};
+      this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Vexa Rhyne',namedAce:{name:'Vexa Rhyne',callsign:'NIGHTJAR',craft:craft.name},fire:1.4,phase:2.2,maneuver:0,maneuverTimer:1.4,strafeDir:1,evasion:0,attackRun:true,cloakCooldown:4,cloakTime:0,ambushCooldown:3.5});
+      const warning=document.querySelector('#warning'); if(warning) warning.textContent='LOW OBSERVABLE CONTACT // VEXA RHYNE · NIGHTJAR';
+      const objective=document.querySelector('#objective'); if(objective) objective.textContent='MISSION 03 // TRACK NIGHTJAR THROUGH ITS CLOAK AND AMBUSH RUNS';
+      return;
+    }
     if (characterId === 'torvan-kreel') {
       const armour = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.86,roughness:.34,emissive:craft.palette.emissive,emissiveIntensity:.7});
       const hot = new THREE.MeshStandardMaterial({color:craft.palette.accent,metalness:.55,roughness:.28,emissive:craft.palette.emissive,emissiveIntensity:1.6});
@@ -456,7 +476,7 @@ export class Combat {
       target.evasion = Math.max(0, target.evasion - dt);
       const formationPhase = this.game.clock.elapsedTime * 1.15 + target.phase;
       const formationDrift = Math.sin(formationPhase) * 2.4;
-      const agility = target.leaderId === 'torvan-kreel' ? .38 : target.leaderId ? .72 : target.namedAce ? 2.05 : target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
+      const agility = target.leaderId === 'vexa-rhyne' ? 1.8 : target.leaderId === 'torvan-kreel' ? .38 : target.leaderId ? .72 : target.namedAce ? 2.05 : target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
       const attackStrafe = Math.sin(this.game.clock.elapsedTime * (2.1 * agility) + target.maneuver) * (target.attackRun ? (target.namedAce ? 8.2 : 5.5) * agility : 2.8 * agility);
       const evadeOffset = target.evasion > 0 ? target.strafeDir * 9 : 0;
       const desiredX = THREE.MathUtils.clamp(formationDrift + attackStrafe + evadeOffset, -15, 15);
@@ -491,6 +511,34 @@ export class Combat {
         }
         const jammerRing = target.group.children.find(child => child.geometry?.type === 'TorusGeometry');
         if (jammerRing) { jammerRing.material.opacity = target.jamPulse > 0 ? .95 : .28; jammerRing.scale.setScalar(target.jamPulse > 0 ? 1.18 : 1); }
+      }
+      if (target.leaderId === 'vexa-rhyne' && target.hp > 0) {
+        target.cloakCooldown -= dt;
+        target.cloakTime = Math.max(0,target.cloakTime-dt);
+        if(target.cloakCooldown<=0 && target.cloakTime<=0){
+          target.cloakCooldown=11.5; target.cloakTime=2.1;
+          target.group.position.x=THREE.MathUtils.clamp(-this.game.jet.position.x*1.35+THREE.MathUtils.randFloatSpread(5),-17,17);
+          target.group.position.y=THREE.MathUtils.clamp(this.game.jet.position.y+THREE.MathUtils.randFloat(2,7),2,14);
+          target.group.position.z=Math.max(-125,target.group.position.z-18);
+          target.ambushCooldown=0;
+          const warning=document.querySelector('#warning'); if(warning) warning.textContent='NIGHTJAR // RADAR CONTACT LOST · WATCH YOUR FLANKS';
+          if(this.lockedTarget?.target===target) this.lockedTarget=null;
+        }
+        const opacity=target.cloakTime>0 ? .13 : 1;
+        target.group.children.forEach(child=>{ if(child.material){child.material.transparent=true; child.material.opacity=opacity; child.material.emissiveIntensity=target.cloakTime>0?.12:.9;} });
+        target.ambushCooldown-=dt;
+        if(target.cloakTime<=0 && target.ambushCooldown<=0 && target.group.position.z<-25){
+          target.ambushCooldown=6.8;
+          const warning=document.querySelector('#warning'); if(warning) warning.textContent='NIGHTJAR // AMBUSH FIRE · BREAK AND COUNTERATTACK';
+          const player=this.game.jet.position.clone();
+          for(const side of [-1,0,1]){
+            const muzzle=target.group.localToWorld(new THREE.Vector3(side*1.2,-.1,3.4));
+            const shot=new THREE.Mesh(new THREE.SphereGeometry(.23,8,6),new THREE.MeshBasicMaterial({color:craft.palette.accent}));
+            shot.position.copy(muzzle);
+            shot.userData.velocity=player.clone().add(new THREE.Vector3(side*3.5,0,0)).sub(muzzle).normalize().multiplyScalar(76);
+            shot.userData.damage=8; this.game.scene.add(shot); this.enemyShots.push(shot);
+          }
+        }
       }
       if (target.leaderId === 'torvan-kreel' && target.hp > 0) {
         target.siegeCooldown -= dt;
@@ -552,7 +600,7 @@ export class Combat {
             if (target.decoy) this.addScore(10); else { this.addScore(target.namedAce ? 500 : 100); this.totalKills++; }
             if (target.namedAce) {
               const warning=document.querySelector('#warning');
-              if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : target.leaderId==='torvan-kreel' ? 'SIEGE BATTERIES SILENCED // IRON TYRANT DESTROYED' : target.leaderId==='seren-valk' ? 'VEIL JAMMER DOWN // FALSE CONTACTS CLEARED' : 'ACE DOWN // SILAS VEYR · REAPER';
+              if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : target.leaderId==='torvan-kreel' ? 'SIEGE BATTERIES SILENCED // IRON TYRANT DESTROYED' : target.leaderId==='seren-valk' ? 'VEIL JAMMER DOWN // FALSE CONTACTS CLEARED' : target.leaderId==='vexa-rhyne' ? 'NIGHTJAR EXPOSED // VEXA RHYNE DEFEATED' : 'ACE DOWN // SILAS VEYR · REAPER';
             }
             if (!target.decoy) this.game.campaign.onDroneDestroyed();
             if (!target.decoy && this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
@@ -646,6 +694,10 @@ export class Combat {
 
     if (this.game.campaign.index === 2 && !this.targets.some(target => target.leaderId === 'seren-valk' && target.hp > 0)) {
       if (!this.serenEncounterStarted) { this.serenEncounterStarted = true; this.spawnLeaderCraft('seren-valk'); }
+    }
+    if (this.game.campaign.index === 2 && this.serenEncounterStarted && !this.targets.some(target => target.leaderId === 'seren-valk' && target.hp > 0) && !this.vexaEncounterStarted) {
+      this.vexaEncounterStarted = true;
+      this.spawnLeaderCraft('vexa-rhyne');
     }
     if (this.game.campaign.index === 1) {
       this.bossTimer += dt;
