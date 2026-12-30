@@ -65,6 +65,18 @@ export class Campaign {
     this.kills = 0;
     this.renderMissionOneStatus();
     this.game.dialogue?.show('COMMANDER DARIUS KANE', 'Six hostiles. Two enemy aces. Bring the squadron home. That is the mission—not the body count.');
+    const pilot = this.game.pilotProfile;
+    if (pilot) {
+      const briefings = {
+        'riven-cross':'Read the whole fight, ROOK. You have the tools to adapt—prove you can use all of them.',
+        'nyra-voss':'Stay ahead of their guns, ROOK. I want to see you turn speed into survival, not just a fast exit.',
+        'kade-mercer':'Make every burst count. Those aces will punish a careless firing window.',
+        'talia-wren':'Build the picture before you strike. Lock, assess, then commit. Do not let them see you coming.',
+        'cassian-holt':'Hold your line when the formation breaks. Your job is to keep the squadron alive and hit back.',
+        'lyra-senn':'Their targeting network is the weak point. Blackout first, then dismantle their formation.'
+      };
+      this.game.dialogue?.show(pilot.name.toUpperCase() + ' // ' + pilot.callsign, briefings[pilot.id] || 'Flight systems checked. I am ready for the intercept.', 5600);
+    }
   }
 
   render(message) {
