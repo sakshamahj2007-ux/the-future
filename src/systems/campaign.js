@@ -23,6 +23,22 @@ export class Campaign {
     this.kills = 0;
     this.ended = false;
     this.aceIntroduced = false;
+    this.consequences = { escapedLeaders: [], defeatedLeaders: [], missionOutcomes: {} };
+  }
+
+  isLeaderResolved(leaderId) {
+    return this.consequences.defeatedLeaders.includes(leaderId) || this.consequences.escapedLeaders.includes(leaderId);
+  }
+
+  onLeaderDefeated(target) {
+    const leaderId = target.leaderId || (target.namedAce?.callsign === 'REAPER' ? 'silas-veyr' : null);
+    if (!leaderId || this.consequences.defeatedLeaders.includes(leaderId)) return;
+    this.consequences.escapedLeaders = this.consequences.escapedLeaders.filter(id => id !== leaderId);
+    this.consequences.defeatedLeaders.push(leaderId);
+  }
+
+  getMissionTwoReinforcements() {
+    return this.consequences.escapedLeaders.filter(id => id === 'silas-veyr' || id === 'lucan-threx');
   }
 
   start() {
@@ -49,9 +65,9 @@ export class Campaign {
       this.game.combat.spawnNamedAce();
     }
     const target = this.missions[0].target;
-    const reaperAlive = this.game.combat.targets.some(enemy => enemy.namedAce?.callsign === 'REAPER' && enemy.hp > 0);
-    const crowAlive = this.game.combat.targets.some(enemy => enemy.leaderId === 'lucan-threx' && enemy.hp > 0);
-    const leadersCleared = this.game.combat.namedAceSpawned && !reaperAlive && this.game.combat.crowEncounterStarted && !crowAlive;
+    const reaperResolved = this.game.combat.namedAceSpawned && this.isLeaderResolved('silas-veyr');
+    const crowResolved = this.game.combat.crowEncounterStarted && this.isLeaderResolved('lucan-threx');
+    const leadersCleared = reaperResolved && crowResolved;
     if (this.progress >= target && !leadersCleared) {
       this.render('MISSION 01 // SIX HOSTILES CLEARED · ELIMINATE REAPER + CROW VECTOR');
       return;
@@ -59,6 +75,7 @@ export class Campaign {
     this.render('MISSION 01 // HOSTILES DESTROYED ' + Math.min(this.progress, target) + ' / ' + target);
     if (this.progress >= target && leadersCleared) {
       this.game.awardMission('drones', 150);
+      this.consequences.missionOutcomes['01'] = this.consequences.escapedLeaders.some(id => id === 'silas-veyr' || id === 'lucan-threx') ? 'HOSTILE_LEADER_ESCAPED' : 'ALL_LEADERS_DEFEATED';
       this.index = 1;
       this.progress = 0;
       this.render('MISSION 02 // DESTROY THE CAPITAL AIRSHIP CORES');
@@ -69,7 +86,11 @@ export class Campaign {
     if (this.complete || this.index !== 0) return;
     const callsign = target.namedAce?.callsign || (target.leaderId === 'lucan-threx' ? 'CROW VECTOR' : null);
     if (!callsign) return;
-    this.finish(false, 'MISSION 01 FAILED // ' + callsign + ' ESCAPED THE BATTLESPACE');
+    if (!this.consequences.escapedLeaders.includes(target.leaderId || 'silas-veyr')) this.consequences.escapedLeaders.push(target.leaderId || 'silas-veyr');
+    this.consequences.missionOutcomes['01'] = 'LEADER_ESCAPED';
+    const warning = document.querySelector('#warning');
+    if (warning) warning.textContent = callsign + ' ESCAPED // INTELLIGENCE REPORTS A FUTURE JOINT ATTACK';
+    this.render('MISSION 01 // ' + callsign + ' ESCAPED · SURVIVE THE CONSEQUENCES');
   }
 
   onBossDestroyed() {
@@ -178,7 +199,7 @@ export class Campaign {
     if (!success) this.clearRescueConvoy();
     this.game.paused = true;
     const seconds = Math.max(0, Math.floor(this.game.clock.elapsedTime - this.startedAt));
-    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.game.combat.totalKills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name };
+    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.game.combat.totalKills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name, escapedLeaders: [...this.consequences.escapedLeaders], defeatedLeaders: [...this.consequences.defeatedLeaders], missionOutcomes: { ...this.consequences.missionOutcomes } };
     dispatchEvent(new CustomEvent('sortie-ended', { detail: result }));
     dispatchEvent(new Event('game-pause'));
   }
