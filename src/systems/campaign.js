@@ -254,10 +254,13 @@ export class Campaign {
   finish(success, reason) {
     if (this.ended) return;
     this.ended = true;
+    const pilotTrial = this.game.pilotTrial?.getResult() || null;
+    const pilotQualified = Boolean(success && pilotTrial?.complete);
+    if (pilotQualified) this.game.awardMission('pilotQualification', 200);
     if (!success) this.clearRescueConvoy();
     this.game.paused = true;
     const seconds = Math.max(0, Math.floor(this.game.clock.elapsedTime - this.startedAt));
-    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.game.combat.totalKills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name, escapedLeaders: [...this.consequences.escapedLeaders], defeatedLeaders: [...this.consequences.defeatedLeaders], missionOutcomes: { ...this.consequences.missionOutcomes }, pilotTrial: this.game.pilotTrial?.getResult() || null, relationships: Object.fromEntries(['nyra-voss','razor-wing','elara-quinn','darius-kane'].map(id => [id, { trust: this.game.relationships?.getTrust(id) || 0, stage: this.game.relationships?.getRelationshipStage(id) || 'UNTESTED' }])) };
+    const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.game.combat.totalKills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name, escapedLeaders: [...this.consequences.escapedLeaders], defeatedLeaders: [...this.consequences.defeatedLeaders], missionOutcomes: { ...this.consequences.missionOutcomes }, pilotTrial, pilotId: this.game.pilotProfile?.id || null, pilotQualified, relationships: Object.fromEntries(['nyra-voss','razor-wing','elara-quinn','darius-kane'].map(id => [id, { trust: this.game.relationships?.getTrust(id) || 0, stage: this.game.relationships?.getRelationshipStage(id) || 'UNTESTED' }])) };
     dispatchEvent(new CustomEvent('sortie-ended', { detail: result }));
     dispatchEvent(new Event('game-pause'));
   }
