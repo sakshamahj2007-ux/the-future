@@ -1,9 +1,16 @@
 import * as THREE from 'three';
 
 export const AIRCRAFT = {
-  vanguard: { name: 'VANGUARD // A-01', role: 'BALANCED INTERCEPTOR', color: 0x6ce7dc, maxHealth: 100, cruiseSpeed: 145, boostSpeed: 230, boostDrain: 35, boostRecharge: 17 },
-  phantom: { name: 'PHANTOM // X-02', role: 'HIGH-SPEED INTERCEPTOR', color: 0x9c8cff, maxHealth: 82, cruiseSpeed: 165, boostSpeed: 265, boostDrain: 42, boostRecharge: 15 },
-  bulwark: { name: 'BULWARK // H-03', role: 'HEAVY ASSAULT CRAFT', color: 0xffa36d, maxHealth: 135, cruiseSpeed: 125, boostSpeed: 195, boostDrain: 27, boostRecharge: 20 }
+  vanguard: { name: 'VANGUARD // A-01', role: 'BALANCED INTERCEPTOR', color: 0x6ce7dc, maxHealth: 100, cruiseSpeed: 145, boostSpeed: 230, boostDrain: 35, boostRecharge: 17, class: 'STANDARD' },
+  phantom: { name: 'PHANTOM // X-02', role: 'HIGH-SPEED INTERCEPTOR', color: 0x9c8cff, maxHealth: 82, cruiseSpeed: 165, boostSpeed: 265, boostDrain: 42, boostRecharge: 15, class: 'SPEED' },
+  bulwark: { name: 'BULWARK // H-03', role: 'HEAVY ASSAULT CRAFT', color: 0xffa36d, maxHealth: 135, cruiseSpeed: 125, boostSpeed: 195, boostDrain: 27, boostRecharge: 20, class: 'HEAVY' },
+  tempest: { name: 'TEMPEST // F-04', role: 'AGILE DOGFIGHTER', color: 0xff5d68, maxHealth: 92, cruiseSpeed: 158, boostSpeed: 248, boostDrain: 37, boostRecharge: 18, class: 'AGILITY' },
+  wraith: { name: 'WRAITH // S-05', role: 'LOW-OBSERVABLE STRIKER', color: 0x9aacc4, maxHealth: 88, cruiseSpeed: 152, boostSpeed: 242, boostDrain: 36, boostRecharge: 17, class: 'STEALTH' },
+  talon: { name: 'TALON // D-06', role: 'CLOSE-RANGE INTERCEPTOR', color: 0xe9b85e, maxHealth: 96, cruiseSpeed: 150, boostSpeed: 238, boostDrain: 34, boostRecharge: 19, class: 'CLOSE COMBAT' },
+  spectre: { name: 'SPECTRE // I-07', role: 'ADVANCED INTERCEPTOR', color: 0x65a8ff, maxHealth: 105, cruiseSpeed: 160, boostSpeed: 250, boostDrain: 38, boostRecharge: 17, class: 'INTERCEPTOR' },
+  valkyrie: { name: 'VALKYRIE // V-08', role: 'PRECISION STRIKE FIGHTER', color: 0xe7e5d9, maxHealth: 112, cruiseSpeed: 142, boostSpeed: 225, boostDrain: 32, boostRecharge: 18, class: 'STRIKE' },
+  revenant: { name: 'REVENANT // R-09', role: 'EXPERIMENTAL ASSAULT', color: 0xb65d86, maxHealth: 125, cruiseSpeed: 148, boostSpeed: 235, boostDrain: 33, boostRecharge: 18, class: 'EXPERIMENTAL' },
+  eclipse: { name: 'ECLIPSE // AEGIS-0', role: 'CLASSIFIED PROTOTYPE', color: 0x65f4ed, maxHealth: 190, cruiseSpeed: 205, boostSpeed: 330, boostDrain: 24, boostRecharge: 25, class: 'LEGENDARY' }
 };
 
 function surface(points, material) {
@@ -24,7 +31,7 @@ export function createJet(aircraftId = 'vanguard') {
   const armour = new THREE.MeshStandardMaterial({ color: 0x526b78, metalness: .78, roughness: .32 });
   const edge = new THREE.MeshStandardMaterial({ color: aircraft.color, metalness: .62, roughness: .2, emissive: aircraft.color, emissiveIntensity: 1.25 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x173b50, metalness: .55, roughness: .1, transparent: true, opacity: .9 });
-  const bodyLength = aircraftId === 'bulwark' ? 7.1 : aircraftId === 'phantom' ? 6.8 : 6.2;
+  const bodyLength = ['bulwark','revenant','eclipse'].includes(aircraftId) ? 7.1 : ['phantom','wraith','spectre'].includes(aircraftId) ? 6.8 : 6.2;
   const body = new THREE.Mesh(new THREE.ConeGeometry(aircraftId === 'bulwark' ? .92 : .68, bodyLength, 10), dark);
   body.rotation.x = -Math.PI / 2; body.position.z = -1; body.castShadow = true; g.add(body);
   const nose = new THREE.Mesh(new THREE.ConeGeometry(.3, aircraftId === 'phantom' ? 2.1 : 1.55, 10), edge);
@@ -33,7 +40,14 @@ export function createJet(aircraftId = 'vanguard') {
   const wingProfiles = {
     vanguard: [[0,-.2],[.8,-1.0],[3.1,1.0],[2.85,1.75],[.55,1.2],[0,.8]],
     phantom: [[0,-.25],[.55,-1.2],[4.1,1.15],[3.55,1.55],[.45,.65],[0,.55]],
-    bulwark: [[0,-.25],[1.0,-1.35],[3.55,.15],[3.45,1.85],[1.0,1.5],[0,1.1]]
+    bulwark: [[0,-.25],[1.0,-1.35],[3.55,.15],[3.45,1.85],[1.0,1.5],[0,1.1]],
+    tempest: [[0,-.25],[.55,-1.0],[3.65,.1],[2.9,1.55],[.55,1.0],[0,.65]],
+    wraith: [[0,-.2],[.4,-1.5],[4.0,.85],[3.25,1.25],[.4,.7],[0,.5]],
+    talon: [[0,-.25],[.9,-.85],[3.45,.7],[3.1,1.9],[.7,1.15],[0,.7]],
+    spectre: [[0,-.25],[.65,-1.3],[3.8,.65],[3.25,1.85],[.5,1.15],[0,.7]],
+    valkyrie: [[0,-.2],[1.05,-1.05],[3.7,.2],[3.5,1.65],[.75,1.25],[0,.75]],
+    revenant: [[0,-.3],[1.1,-1.45],[3.35,.0],[3.8,1.8],[.8,1.35],[0,.8]],
+    eclipse: [[0,-.2],[.45,-1.65],[4.35,.9],[3.8,1.9],[.45,.9],[0,.65]]
   };
   const profile = wingProfiles[aircraftId] || wingProfiles.vanguard;
   for (const side of [-1, 1]) {
@@ -73,6 +87,33 @@ export function createJet(aircraftId = 'vanguard') {
       pod.rotation.x = Math.PI/2; pod.position.set(side*2.45,-.02,-.1); g.add(pod);
       const muzzle = new THREE.Mesh(new THREE.TorusGeometry(.23,.055,8,14), edge);
       muzzle.position.set(side*2.45,-.02,-1.38); g.add(muzzle);
+    }
+  } else if (['tempest','talon','spectre','valkyrie','revenant','wraith','eclipse'].includes(aircraftId)) {
+    const dorsal = new THREE.Mesh(new THREE.BoxGeometry(aircraftId === 'eclipse' ? .72 : .42, .2, aircraftId === 'eclipse' ? 3.1 : 2.2), aircraftId === 'eclipse' ? edge : armour);
+    dorsal.position.set(0, aircraftId === 'eclipse' ? .55 : .46, -.8); g.add(dorsal);
+    if (['tempest','talon','spectre','valkyrie','revenant','eclipse'].includes(aircraftId)) {
+      for (const side of [-1,1]) {
+        const canard = surface([[0,-.15],[.42,-.48],[1.15,.05],[.28,.3]], aircraftId === 'eclipse' ? edge : armour);
+        canard.position.set(side * .52, .02, -2.55); g.add(canard);
+      }
+    }
+    if (aircraftId === 'wraith' || aircraftId === 'eclipse') {
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(aircraftId === 'eclipse' ? .32 : .18,.2,3.6), edge);
+      spine.position.set(0,.56,-1.0); g.add(spine);
+      const sensor = new THREE.Mesh(new THREE.SphereGeometry(.22,12,10), edge);
+      sensor.position.set(0,.58,-3.05); g.add(sensor);
+    }
+    if (aircraftId === 'valkyrie' || aircraftId === 'revenant' || aircraftId === 'eclipse') {
+      for (const side of [-1,1]) {
+        const pod = new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,1.8,12), dark);
+        pod.rotation.x = Math.PI/2; pod.position.set(side * (aircraftId === 'eclipse' ? 1.35 : 1.75), -.08, -.2); g.add(pod);
+      }
+    }
+    if (aircraftId === 'eclipse') {
+      for (const side of [-1,1]) {
+        const stabilizer = surface([[0,-.1],[.4,-.8],[1.25,.45],[.35,.7]], edge);
+        stabilizer.position.set(side * .48,.08,1.2); g.add(stabilizer);
+      }
     }
   } else {
     const dorsal = new THREE.Mesh(new THREE.BoxGeometry(.42,.18,2.2), armour);
