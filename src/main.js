@@ -95,12 +95,14 @@ function renderPilotCareer() {
   const rank=pilotRank(career.experience);
   const hours=Math.floor(career.flightSeconds/3600);
   const minutes=Math.floor((career.flightSeconds%3600)/60);
-  node.innerHTML=`<div class="career-rank"><span>PILOT RANK</span><b>${rank.name}</b><small>${career.experience.toLocaleString()} XP</small></div>
+  const awards=(career.commendations||[]);
+  node.innerHTML=`<div class="career-rank"><span>PILOT RANK</span><b>${rank.name}</b><small>${career.experience.toLocaleString()} XP · NEXT ${rank.nextName}</small><div class="career-xp"><i style="width:${rank.progress}%"></i></div></div>
     <div class="career-stat"><span>SORTIES</span><b>${career.sorties}</b></div>
     <div class="career-stat"><span>VICTORIES</span><b>${career.victories}</b></div>
     <div class="career-stat"><span>HOSTILES</span><b>${career.totalKills}</b></div>
     <div class="career-stat"><span>BEST SCORE</span><b>${String(career.bestScore).padStart(6,'0')}</b></div>
-    <div class="career-stat"><span>AIR TIME</span><b>${hours}H ${minutes}M</b></div>`;
+    <div class="career-stat"><span>AIR TIME</span><b>${hours}H ${minutes}M</b></div>
+    <div class="career-awards"><span>COMMENDATIONS</span><div>${awards.length ? awards.map(award=>`<b>${award}</b>`).join('') : '<small>NO COMMENDATIONS EARNED</small>'}</div></div>`;
 }
 renderPilotCareer();
 const hqScreen = document.querySelector('#headquarters');
