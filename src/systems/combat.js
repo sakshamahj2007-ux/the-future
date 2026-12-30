@@ -16,6 +16,34 @@ export class Combat {
     this.score = 0;
     this.effects = [];
     this.totalKills = 0;
+    this.missiles = [];
+    this.missileAmmo = 6;
+    this.lockedTarget = null;
+  }
+
+  toggleLock() {
+    if (this.lockedTarget) { this.lockedTarget = null; document.querySelector('#warning').textContent = 'TARGET LOCK RELEASED'; return; }
+    const candidates = [];
+    for (const target of this.targets) if (target.hp > 0 && target.group.position.z < -8) candidates.push({kind:'drone',target,distance:target.group.position.distanceTo(this.game.jet.position)});
+    if (this.boss) for (const point of this.boss.userData.weakpoints) if (point.visible) candidates.push({kind:'core',target:point,distance:point.getWorldPosition(new THREE.Vector3()).distanceTo(this.game.jet.position)});
+    candidates.sort((a,b)=>a.distance-b.distance);
+    this.lockedTarget = candidates[0] || null;
+    document.querySelector('#warning').textContent = this.lockedTarget ? 'MISSILE LOCK // TARGET ACQUIRED' : 'NO VALID TARGET IN RANGE';
+  }
+
+  launchMissile() {
+    if (!this.lockedTarget || this.missileAmmo <= 0) { document.querySelector('#warning').textContent = this.missileAmmo <= 0 ? 'MISSILES DEPLETED // RETURN TO HANGAR TO REARM' : 'MISSILE LAUNCH DENIED // ACQUIRE LOCK'; return; }
+    const missile = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,1.35,8), new THREE.MeshStandardMaterial({color:0xc9d8df,metalness:.75,roughness:.28}));
+    body.rotation.x = Math.PI/2; missile.add(body);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(.13,.38,8), new THREE.MeshStandardMaterial({color:0xff7653,emissive:0x7d1d0d,emissiveIntensity:1.2}));
+    nose.rotation.x = -Math.PI/2; nose.position.z = -.82; missile.add(nose);
+    const exhaust = new THREE.PointLight(0xff9b62,2.4,7); exhaust.position.z = .8; missile.add(exhaust);
+    missile.position.copy(this.game.jet.position); missile.position.x += this.missiles.length % 2 ? .8 : -.8; missile.position.z -= 2.8;
+    this.game.scene.add(missile);
+    this.missiles.push({mesh:missile,lock:this.lockedTarget,age:0});
+    this.missileAmmo--; this.lockedTarget = null;
+    document.querySelector('#warning').textContent = 'FOX THREE // GUIDED MISSILE AWAY · '+this.missileAmmo+' REMAINING';
   }
 
   createExplosion(position, color = 0xffa36d, scale = 1) {
@@ -53,6 +81,8 @@ export class Combat {
     this.cooldown = 0;
     this.score = 0;
     this.totalKills = 0;
+    for (const missile of this.missiles) this.game.scene.remove(missile.mesh);
+    this.missiles = []; this.missileAmmo = 6; this.lockedTarget = null;
   }
 
   addScore(points) {
@@ -200,6 +230,35 @@ export class Combat {
       if (!active) this.game.scene.remove(t.group);
       return active;
     });
+
+
+    for (const missile of this.missiles) {
+      missile.age += dt;
+      const lock = missile.lock;
+      let targetPosition = null;
+      if (lock.kind === 'drone' && lock.target.hp > 0 && this.targets.includes(lock.target)) targetPosition = lock.target.group.position.clone();
+      if (lock.kind === 'core' && this.boss && lock.target.visible) targetPosition = lock.target.getWorldPosition(new THREE.Vector3());
+      if (!targetPosition || missile.age > 7) { this.game.scene.remove(missile.mesh); missile.dead = true; continue; }
+      const direction = targetPosition.sub(missile.mesh.position).normalize();
+      missile.mesh.position.addScaledVector(direction, 105 * dt);
+      missile.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1), direction);
+      if (missile.mesh.position.distanceTo(lock.kind === 'drone' ? lock.target.group.position : lock.target.getWorldPosition(new THREE.Vector3())) < 2.2) {
+        if (lock.kind === 'drone' && lock.target.hp > 0) {
+          lock.target.hp = 0; this.game.scene.remove(lock.target.group);
+          this.createExplosion(lock.target.group.position.clone(),0xff8a62,1.25);
+          this.addScore(100); this.totalKills++; this.game.campaign.onDroneDestroyed();
+        } else if (lock.kind === 'core' && this.boss && lock.target.visible) {
+          lock.target.userData.hp = 0; lock.target.visible = false; this.bossHp -= 3;
+          this.createExplosion(targetPosition,0xff684e,.9);
+          if (this.bossHp <= 0) this.destroyBoss();
+        }
+        this.createExplosion(missile.mesh.position.clone(),0xffb47b,.65);
+        this.game.scene.remove(missile.mesh); missile.dead = true;
+      }
+    }
+    this.missiles = this.missiles.filter(m => !m.dead);
+    if (this.lockedTarget && this.lockedTarget.kind === 'drone' && (!this.targets.includes(this.lockedTarget.target) || this.lockedTarget.target.hp <= 0)) this.lockedTarget = null;
+    if (this.lockedTarget && this.lockedTarget.kind === 'core' && (!this.boss || !this.lockedTarget.target.visible)) this.lockedTarget = null;
 
     for (const shot of this.enemyShots) {
       shot.position.addScaledVector(shot.userData.velocity, dt);
