@@ -514,6 +514,7 @@ export class Game {
     requestAnimationFrame(() => this.animate());
     const dt = Math.min(this.clock.getDelta(), 0.04);
     this.update(dt);
+    this.world?.update?.(dt);
     if (this.inHeadquarters) { this.headquarters.update(dt); this.updateHeadquarters(dt); }
     this.renderer.render(this.scene, this.camera);
   }
