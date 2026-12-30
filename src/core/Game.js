@@ -11,6 +11,7 @@ import { loadProgression, saveProgression } from '../systems/progression.js';
 import { buildHeadquarters } from '../systems/headquarters.js';
 import { PilotAbilityController } from '../systems/pilot_abilities.js';
 import { PilotTrial } from '../systems/pilot_trial.js';
+import { MissionTutorial } from '../systems/mission_tutorial.js';
 
 export class Game {
   constructor(canvas) {
@@ -46,6 +47,11 @@ export class Game {
     this.pilotProfile = null;
     this.pilotAbility = new PilotAbilityController(this);
     this.pilotTrial = new PilotTrial();
+    this.missionTutorial = new MissionTutorial();
+    const tutorialHud = document.createElement('div');
+    tutorialHud.id = 'mission-tutorial-status';
+    Object.assign(tutorialHud.style, { position:'absolute', left:'18px', top:'72px', zIndex:'8', width:'min(340px,46vw)', padding:'10px 12px', color:'#d8edf0', background:'rgba(4,17,27,.88)', border:'1px solid rgba(107,229,219,.42)', font:'600 10px/1.55 Rajdhani, sans-serif', letterSpacing:'.35px', pointerEvents:'none' });
+    (document.querySelector('#hud') || document.body).append(tutorialHud);
     const trialHud = document.createElement('div');
     trialHud.id = 'pilot-trial-status';
     Object.assign(trialHud.style, { position:'absolute', left:'18px', bottom:'18px', zIndex:'8', width:'min(320px,42vw)', padding:'9px 11px', color:'#cce4e8', background:'rgba(4,17,27,.84)', border:'1px solid rgba(107,229,219,.32)', font:'600 10px/1.55 Rajdhani, sans-serif', letterSpacing:'.35px', pointerEvents:'none' });
@@ -238,6 +244,7 @@ export class Game {
     this.pilotProfile = profile;
     this.pilotAbility?.assign(profile);
     this.pilotTrial?.assign(profile);
+    this.missionTutorial?.assign(profile);
     this.applyUpgrades();
     this.health = this.maxHealth;
     if (this.combat) {
@@ -269,10 +276,10 @@ export class Game {
   bind() {
     addEventListener('keydown', e => {
       this.keys[e.code] = true;
-      if (e.code === 'KeyM' && this.running && !this.paused) this.combat.toggleLock();
+      if (e.code === 'KeyM' && this.running && !this.paused) { this.combat.toggleLock(); this.missionTutorial?.record('lock'); }
       if (e.code === 'KeyF' && this.running && !this.paused) this.combat.launchMissile();
       if (e.code === 'KeyG' && this.running && !this.paused) this.combat.deployFlares();
-      if (e.code === 'KeyQ' && this.running && !this.paused) this.pilotAbility.activate();
+      if (e.code === 'KeyQ' && this.running && !this.paused) { if (this.pilotAbility.activate()) this.missionTutorial?.record('ability'); }
       if (e.code === 'KeyV' && this.running && !this.paused) this.combat.cycleWingmanTactic();
       if (e.code === 'Escape' && this.running) {
         this.paused = !this.paused;
@@ -301,6 +308,7 @@ export class Game {
     if (label) label.textContent = '100%';
     this.pilotAbility?.reset();
     this.pilotTrial?.reset();
+    this.missionTutorial?.reset();
     this.campaign.start();
     this.clock.getDelta();
   }
@@ -359,9 +367,9 @@ export class Game {
     const boosting = (k.ShiftLeft || k.ShiftRight) && this.boost > 0;
     this.pilotAbility?.update(dt);
     const ability = this.pilotAbility?.modifiers || {};
-    if (boosting) this.pilotTrial?.record('boost', dt);
+    if (boosting) { this.pilotTrial?.record('boost', dt); this.missionTutorial?.record('boost', dt); }
     const targetX = ((k.KeyD || k.ArrowRight) ? 1 : 0) - ((k.KeyA || k.ArrowLeft) ? 1 : 0);
-    if (Math.abs(targetX) > .5) this.pilotTrial?.record('maneuver', dt);
+    if (Math.abs(targetX) > .5) { this.pilotTrial?.record('maneuver', dt); this.missionTutorial?.record('maneuver', dt); }
     this.boost = THREE.MathUtils.clamp(this.boost + (boosting ? -this.aircraft.boostDrain * (ability.boostDrain || 1) : this.aircraft.boostRecharge) * dt, 0, 100);
     const targetY = ((k.KeyW || k.ArrowUp) ? 1 : 0) - ((k.KeyS || k.ArrowDown) ? 1 : 0);
     this.jet.position.x = THREE.MathUtils.damp(this.jet.position.x, targetX * 7, 2.7, dt);
@@ -377,7 +385,7 @@ export class Game {
     if (this.jet.userData.glow) this.jet.userData.glow.intensity = boosting ? 5.5 : 2.4;
     this.world.group.position.z += this.speed * dt * 0.12;
     if (this.world.group.position.z > 80) this.world.group.position.z = 0;
-    if (k.Space) this.combat.fire(dt);
+    if (k.Space) { this.combat.fire(dt); this.missionTutorial?.record('weapon'); }
     this.combat.update(dt);
     const desired = new THREE.Vector3(this.jet.position.x * 0.32, this.jet.position.y + 5, this.jet.position.z + 15);
     if (k.KeyC && !this._c) {
