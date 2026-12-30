@@ -51,6 +51,7 @@ export class Campaign {
     this.ended = false;
     this.kills = 0;
     this.render('MISSION 01 // DESTROY 6 HOSTILES · ELIMINATE REAPER + CROW VECTOR');
+    this.game.dialogue?.show('COMMANDER DARIUS KANE', 'Six hostiles. Two enemy aces. Bring the squadron home. That is the mission—not the body count.');
   }
 
   render(message) {
@@ -67,6 +68,7 @@ export class Campaign {
     if (this.progress === 3 && !this.aceIntroduced) {
       this.aceIntroduced = true;
       this.game.combat.spawnNamedAce();
+      this.game.dialogue?.show('SILAS VEYR // REAPER', 'There you are. I was beginning to think AEGIS had run out of pilots worth hunting.');
     }
     const target = this.missions[0].target;
     const reaperResolved = this.game.combat.namedAceSpawned && this.isLeaderResolved('silas-veyr');
@@ -83,6 +85,7 @@ export class Campaign {
       this.index = 1;
       this.progress = 0;
       this.render('MISSION 02 // DESTROY THE CAPITAL AIRSHIP CORES');
+      this.game.dialogue?.show('COMMANDER DARIUS KANE', 'The carrier is shielding its cores. Break its command screen, then take the heart out of that machine.');
     }
   }
 
@@ -96,6 +99,13 @@ export class Campaign {
     const warning = document.querySelector('#warning');
     if (warning) warning.textContent = callsign + ' ESCAPED // INTELLIGENCE REPORTS A FUTURE JOINT ATTACK';
     this.render('MISSION ' + this.missions[this.index].id + ' // ' + callsign + ' ESCAPED · SURVIVE THE CONSEQUENCES');
+    const escapeLines = {
+      'silas-veyr': 'Keep the victory speech. We are not finished.',
+      'lucan-threx': 'You broke the formation. You did not break the plan.',
+      'kael-draven': 'A retreat is not surrender. It is the next move.',
+      'seren-valk': 'You chased a shadow and called it a victory. Listen carefully—the real war is still ahead.'
+    };
+    this.game.dialogue?.show(callsign + ' // ENEMY TRANSMISSION', escapeLines[leaderId] || 'Remember this encounter. We will meet again.', 6200);
   }
 
   onBossDestroyed() {
@@ -104,6 +114,7 @@ export class Campaign {
     this.index = 2;
     this.progress = 0;
     this.game.combat.spawnCampaignReinforcements(this.getMissionThreeReinforcements());
+    this.game.dialogue?.show('NYRA VOSS // NOVA', this.consequences.escapedLeaders.length ? 'Multiple enemy signatures are converging. They remember us—and they came prepared.' : 'Carrier is down. Stay sharp. The evacuation corridor is still exposed.');
     this.render('MISSION 03 // REACH THE EXTRACTION GATE');
     this.extraction = { z: -185, x: 0 };
     const gate = new THREE.Group();
@@ -216,6 +227,7 @@ export class Campaign {
     this.game.awardMission('extraction', 500);
     if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
     this.clearRescueConvoy();
+    this.game.dialogue?.show('COMMANDER DARIUS KANE', 'You brought them through. Remember their faces, pilot. That is what all this fighting is for.', 7000);
     this.finish(true, 'CIVILIAN EVACUATION SECURED // FRONTIER SECURED');
   }
 }
