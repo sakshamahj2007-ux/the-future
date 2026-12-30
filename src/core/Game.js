@@ -65,20 +65,34 @@ export class Game {
     this.inHeadquarters = true;
     this.world.group.visible = false;
     this.jet.visible = false;
+    this.headquarters.showExterior();
     this.headquarters.group.visible = true;
+    this.camera.far = 1800;
     this.camera.position.set(105, 75, 165);
     this.camera.lookAt(0, 0, 0);
     this.camera.far = 1800;
     this.camera.updateProjectionMatrix();
   }
 
+  enterHeadquartersRoom(roomId) {
+    if (!this.inHeadquarters) return;
+    this.headquarters.showRoom(roomId);
+    this.camera.far = 300;
+    this.camera.position.set(0, 8, 25);
+    this.camera.lookAt(0, 5, 0);
+    this.camera.updateProjectionMatrix();
+  }
+
   leaveHeadquarters() {
     this.inHeadquarters = false;
+    this.headquarters.showExterior();
     this.headquarters.group.visible = false;
     this.world.group.visible = true;
     this.jet.visible = true;
+    this.camera.far = 1600;
     this.camera.position.set(0, 5, 15);
     this.camera.lookAt(0, 2, -24);
+    this.camera.updateProjectionMatrix();
   }
 
   applyUpgrades() {
