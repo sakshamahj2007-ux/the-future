@@ -64,12 +64,26 @@ export class Campaign {
     this.extraction.z += 24 * dt;
     this.extraction.group.position.z = this.extraction.z;
     this.extraction.group.rotation.z += dt * 0.45;
-    if (this.extraction.z > -8) {
+    const gateDistance = this.extraction.group.position.distanceTo(this.game.jet.position);
+    if (gateDistance < 11) {
       this.completeCampaign();
       return;
     }
+    if (this.extraction.z > 10) {
+      this.failExtraction();
+      return;
+    }
     const objective = document.querySelector('#objective');
-    if (objective) objective.textContent = 'MISSION 03 // EXTRACTION IN ' + Math.max(0, Math.ceil((-8 - this.extraction.z) / 24)) + ' SEC';
+    if (objective) objective.textContent = 'MISSION 03 // INTERCEPT EXTRACTION GATE';
+  }
+
+  failExtraction() {
+    if (this.complete) return;
+    if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
+    this.extraction = null;
+    this.game.paused = true;
+    this.render('EXTRACTION MISSED // SORTIE FAILED');
+    dispatchEvent(new Event('game-pause'));
   }
 
   completeCampaign() {
