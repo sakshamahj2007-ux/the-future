@@ -189,3 +189,19 @@ test('attack orders increase attack-run positioning and guard orders reduce it',
   assert.ok(Math.abs(attack.x) > Math.abs(guard.x));
   assert.ok(Math.abs(attack.z) > Math.abs(guard.z));
 });
+
+test('NOVA makes a stronger evasive break against tagged enemy leader fire', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { group: { position: new THREE.Vector3(0, 0, 0) }, side: 1, evasionStrength: 1, role: 'guardian' };
+  const ordinary = { position: new THREE.Vector3(-2, 0, 0) };
+  const leaderShot = { position: new THREE.Vector3(-2, 0, 0), shot: { userData: { sourceLeaderId: 'torvan-kreel' } } };
+  assert.ok(Math.abs(combat.calculateWingmanEvasion(wingman, leaderShot)) > Math.abs(combat.calculateWingmanEvasion(wingman, ordinary)));
+});
+
+test('RAZOR gets a measured defensive boost against enemy leader fire', () => {
+  const combat = Object.create(Combat.prototype);
+  const wingman = { group: { position: new THREE.Vector3(0, 0, 0) }, side: 1, evasionStrength: 1, role: 'hunter' };
+  const ordinary = { position: new THREE.Vector3(-2, 0, 0) };
+  const leaderShot = { position: new THREE.Vector3(-2, 0, 0), shot: { userData: { sourceLeaderId: 'lucan-threx' } } };
+  assert.ok(Math.abs(combat.calculateWingmanEvasion(wingman, leaderShot)) > Math.abs(combat.calculateWingmanEvasion(wingman, ordinary)));
+});
