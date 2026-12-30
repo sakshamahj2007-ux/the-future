@@ -27,6 +27,7 @@ export class Combat {
     this.wingmanAssists = 0;
     this.lockDisruption = 0;
     this.vexaEncounterStarted = false;
+    this.crowEncounterStarted = false;
   }
 
   deployFlares() {
@@ -112,7 +113,7 @@ export class Combat {
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false; this.vexaEncounterStarted = false; this.crowEncounterStarted = false;
   }
 
   spawnWingmen() {
@@ -307,6 +308,25 @@ export class Combat {
       if(objective) objective.textContent='MISSION 03 // BREAK VEIL EMPRESS JAMMING TO RESTORE MISSILE LOCK';
       return;
     }
+    if (characterId === 'lucan-threx') {
+      const hull=new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.88,roughness:.24,emissive:craft.palette.emissive,emissiveIntensity:.8});
+      const trim=new THREE.MeshStandardMaterial({color:craft.palette.accent,metalness:.68,roughness:.22,emissive:craft.palette.emissive,emissiveIntensity:1.15});
+      const fuselage=new THREE.Mesh(new THREE.ConeGeometry(.78,7.2,5),hull); fuselage.rotation.x=-Math.PI/2; group.add(fuselage);
+      const wing=new THREE.Mesh(new THREE.BoxGeometry(7.8,.2,1.25),hull); wing.position.set(0,-.08,.45); wing.rotation.y=.08; group.add(wing);
+      for(const side of [-1,1]){
+        const feather=new THREE.Mesh(new THREE.BoxGeometry(1.45,.14,2.25),trim); feather.position.set(side*3.25,.02,1.35); feather.rotation.y=side*.34; group.add(feather);
+        const tail=new THREE.Mesh(new THREE.BoxGeometry(.18,1.25,2.1),trim); tail.position.set(side*.85,.55,2.75); tail.rotation.z=side*-.18; group.add(tail);
+        const engine=new THREE.Mesh(new THREE.CylinderGeometry(.28,.36,1.25,10),trim); engine.rotation.x=Math.PI/2; engine.position.set(side*.9,-.05,3.4); group.add(engine);
+      }
+      const dorsal=new THREE.Mesh(new THREE.BoxGeometry(.3,.55,2.8),trim); dorsal.position.set(0,.55,1.8); group.add(dorsal);
+      const sensorRing=new THREE.Mesh(new THREE.TorusGeometry(2.8,.045,6,32),new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.45})); sensorRing.rotation.x=Math.PI/2; group.add(sensorRing);
+      group.position.set(0,7,-155); this.game.scene.add(group);
+      const archetype={id:craft.id,hp:craft.combat.health,speed:craft.combat.speed,fireRate:craft.combat.fireRate,color:craft.palette.accent,emissive:craft.palette.emissive,scale:1.2,style:'ace'};
+      this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Lucan Threx',namedAce:{name:'Lucan Threx',callsign:'CROW',craft:craft.name},fire:1.5,phase:2.7,maneuver:0,maneuverTimer:1.1,strafeDir:1,evasion:0,attackRun:true,crowCooldown:3.2,crowWindup:0,lastPlayerX:this.game.jet.position.x,playerTrend:0,trendSign:0,trendRepeats:0});
+      const warning=document.querySelector('#warning'); if(warning) warning.textContent='FORMATION ACE // LUCAN THREX · CROW VECTOR INBOUND';
+      const objective=document.querySelector('#objective'); if(objective) objective.textContent='MISSION 01 // BREAK CROW VECTOR’S ADAPTIVE PINCER ATTACKS';
+      return;
+    }
     if (characterId === 'vexa-rhyne') {
       const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.92,roughness:.16,emissive:craft.palette.emissive,emissiveIntensity:.55,transparent:true,opacity:1});
       const trim = new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.9});
@@ -476,7 +496,7 @@ export class Combat {
       target.evasion = Math.max(0, target.evasion - dt);
       const formationPhase = this.game.clock.elapsedTime * 1.15 + target.phase;
       const formationDrift = Math.sin(formationPhase) * 2.4;
-      const agility = target.leaderId === 'vexa-rhyne' ? 1.8 : target.leaderId === 'torvan-kreel' ? .38 : target.leaderId ? .72 : target.namedAce ? 2.05 : target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
+      const agility = target.leaderId === 'lucan-threx' ? 1.65 : target.leaderId === 'vexa-rhyne' ? 1.8 : target.leaderId === 'torvan-kreel' ? .38 : target.leaderId ? .72 : target.namedAce ? 2.05 : target.archetype?.style === 'agile' || target.archetype?.style === 'ace' ? 1.45 : target.archetype?.style === 'heavy' ? .62 : 1;
       const attackStrafe = Math.sin(this.game.clock.elapsedTime * (2.1 * agility) + target.maneuver) * (target.attackRun ? (target.namedAce ? 8.2 : 5.5) * agility : 2.8 * agility);
       const evadeOffset = target.evasion > 0 ? target.strafeDir * 9 : 0;
       const desiredX = THREE.MathUtils.clamp(formationDrift + attackStrafe + evadeOffset, -15, 15);
@@ -511,6 +531,38 @@ export class Combat {
         }
         const jammerRing = target.group.children.find(child => child.geometry?.type === 'TorusGeometry');
         if (jammerRing) { jammerRing.material.opacity = target.jamPulse > 0 ? .95 : .28; jammerRing.scale.setScalar(target.jamPulse > 0 ? 1.18 : 1); }
+      }
+      if (target.leaderId === 'lucan-threx' && target.hp > 0) {
+        const playerX=this.game.jet.position.x;
+        const lateralVelocity=THREE.MathUtils.clamp((playerX-target.lastPlayerX)/Math.max(dt,.001),-12,12);
+        target.playerTrend=THREE.MathUtils.damp(target.playerTrend,lateralVelocity,2.8,dt);
+        if(Math.abs(lateralVelocity)>1.1){
+          const sign=Math.sign(lateralVelocity);
+          if(sign===target.trendSign) target.trendRepeats=Math.min(4,target.trendRepeats+dt);
+          else {target.trendSign=sign;target.trendRepeats=0;}
+        } else target.trendRepeats=Math.max(0,target.trendRepeats-dt*.6);
+        target.lastPlayerX=playerX;
+        target.crowCooldown-=dt;
+        if(target.crowCooldown<=0 && target.crowWindup<=0){
+          target.crowWindup=.95;
+          target.crowCooldown=7.4;
+          const warning=document.querySelector('#warning');
+          if(warning) warning.textContent=target.trendRepeats>1.1?'CROW VECTOR // PATTERN READ · PINCER VOLLEY INBOUND':'CROW VECTOR // FORMATION LOCK · BREAK LATERALLY';
+        }
+        if(target.crowWindup>0){
+          target.crowWindup-=dt;
+          if(target.crowWindup<=0){
+            const lead=THREE.MathUtils.clamp(target.playerTrend*.72,-5.5,5.5);
+            const predictedX=THREE.MathUtils.clamp(playerX+lead,-17,17);
+            for(const offset of [-4.2,0,4.2]){
+              const muzzle=target.group.localToWorld(new THREE.Vector3(offset*.62,-.15,3.1));
+              const aim=new THREE.Vector3(predictedX+offset,this.game.jet.position.y, this.game.jet.position.z);
+              const shot=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),new THREE.MeshBasicMaterial({color:0xc4d0d5}));
+              shot.position.copy(muzzle); shot.userData.velocity=aim.sub(muzzle).normalize().multiplyScalar(78); shot.userData.damage=7;
+              this.game.scene.add(shot); this.enemyShots.push(shot);
+            }
+          }
+        }
       }
       if (target.leaderId === 'vexa-rhyne' && target.hp > 0) {
         target.cloakCooldown -= dt;
@@ -600,7 +652,7 @@ export class Combat {
             if (target.decoy) this.addScore(10); else { this.addScore(target.namedAce ? 500 : 100); this.totalKills++; }
             if (target.namedAce) {
               const warning=document.querySelector('#warning');
-              if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : target.leaderId==='torvan-kreel' ? 'SIEGE BATTERIES SILENCED // IRON TYRANT DESTROYED' : target.leaderId==='seren-valk' ? 'VEIL JAMMER DOWN // FALSE CONTACTS CLEARED' : target.leaderId==='vexa-rhyne' ? 'NIGHTJAR EXPOSED // VEXA RHYNE DEFEATED' : 'ACE DOWN // SILAS VEYR · REAPER';
+              if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : target.leaderId==='torvan-kreel' ? 'SIEGE BATTERIES SILENCED // IRON TYRANT DESTROYED' : target.leaderId==='seren-valk' ? 'VEIL JAMMER DOWN // FALSE CONTACTS CLEARED' : target.leaderId==='vexa-rhyne' ? 'NIGHTJAR EXPOSED // VEXA RHYNE DEFEATED' : target.leaderId==='lucan-threx' ? 'FORMATION BROKEN // CROW VECTOR DEFEATED' : 'ACE DOWN // SILAS VEYR · REAPER';
             }
             if (!target.decoy) this.game.campaign.onDroneDestroyed();
             if (!target.decoy && this.game.campaign.index === 0) document.querySelector('#objective').textContent = 'HOSTILE DRONE DESTROYED // +100';
@@ -692,6 +744,10 @@ export class Combat {
     }
     this.enemyShots = this.enemyShots.filter(s => !s.userData.dead);
 
+    if (this.game.campaign.index === 0 && this.namedAceSpawned && this.game.campaign.progress >= 4 && !this.targets.some(target => target.namedAce?.callsign === 'REAPER' && target.hp > 0) && !this.crowEncounterStarted) {
+      this.crowEncounterStarted = true;
+      this.spawnLeaderCraft('lucan-threx');
+    }
     if (this.game.campaign.index === 2 && !this.targets.some(target => target.leaderId === 'seren-valk' && target.hp > 0)) {
       if (!this.serenEncounterStarted) { this.serenEncounterStarted = true; this.spawnLeaderCraft('seren-valk'); }
     }
