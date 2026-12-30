@@ -9,6 +9,7 @@ import { RadioDialogue } from '../systems/dialogue.js';
 import { RelationshipSystem } from '../systems/relationships.js';
 import { loadProgression, saveProgression } from '../systems/progression.js';
 import { buildHeadquarters } from '../systems/headquarters.js';
+import { PilotAbilityController } from '../systems/pilot_abilities.js';
 
 export class Game {
   constructor(canvas) {
@@ -42,6 +43,12 @@ export class Game {
       this.crewRelationships = {};
     }
     this.pilotProfile = null;
+    this.pilotAbility = new PilotAbilityController(this);
+    const abilityHud = document.createElement('div');
+    abilityHud.id = 'pilot-ability-status';
+    abilityHud.textContent = 'PILOT SYSTEM // UNASSIGNED';
+    Object.assign(abilityHud.style, { position:'absolute', right:'18px', bottom:'18px', zIndex:'8', padding:'8px 11px', color:'#9cf8ed', background:'rgba(4,17,27,.82)', border:'1px solid rgba(107,229,219,.4)', font:'700 10px Rajdhani, sans-serif', letterSpacing:'1.1px', pointerEvents:'none' });
+    (document.querySelector('#hud') || document.body).append(abilityHud);
     this.applyUpgrades();
     this.health = this.maxHealth;
     this.speed = 0;
@@ -223,6 +230,7 @@ export class Game {
   setPilotProfile(profile) {
     if (!profile) return false;
     this.pilotProfile = profile;
+    this.pilotAbility?.assign(profile);
     this.applyUpgrades();
     this.health = this.maxHealth;
     if (this.combat) {
@@ -257,6 +265,7 @@ export class Game {
       if (e.code === 'KeyM' && this.running && !this.paused) this.combat.toggleLock();
       if (e.code === 'KeyF' && this.running && !this.paused) this.combat.launchMissile();
       if (e.code === 'KeyG' && this.running && !this.paused) this.combat.deployFlares();
+      if (e.code === 'KeyQ' && this.running && !this.paused) this.pilotAbility.activate();
       if (e.code === 'Escape' && this.running) {
         this.paused = !this.paused;
         dispatchEvent(new Event(this.paused ? 'game-pause' : 'game-resume'));
@@ -282,6 +291,7 @@ export class Game {
     const label = document.querySelector('#health-text');
     if (health) health.style.width = '100%';
     if (label) label.textContent = '100%';
+    this.pilotAbility?.reset();
     this.campaign.start();
     this.clock.getDelta();
   }
@@ -302,6 +312,7 @@ export class Game {
     this.combat.reset();
     this.frontier.reset();
     this.campaign.reset();
+    this.pilotAbility?.reset();
     const bar = document.querySelector('#health');
     const label = document.querySelector('#health-text');
     if (bar) { bar.style.width = '100%'; bar.style.background = '#6be5db'; }
@@ -316,7 +327,8 @@ export class Game {
 
   damage(amount) {
     if (!this.running || this.paused || this.health <= 0) return;
-    this.health = Math.max(0, this.health - amount);
+    const incomingMultiplier = this.pilotAbility?.modifiers.damageTaken ?? 1;
+    this.health = Math.max(0, this.health - amount * incomingMultiplier);
     this.hitShake = Math.min(1, this.hitShake + .48);
     const bar = document.querySelector('#health');
     const label = document.querySelector('#health-text');
@@ -335,14 +347,16 @@ export class Game {
     if (!this.running || this.paused) return;
     const k = this.keys;
     const boosting = (k.ShiftLeft || k.ShiftRight) && this.boost > 0;
-    this.boost = THREE.MathUtils.clamp(this.boost + (boosting ? -this.aircraft.boostDrain : this.aircraft.boostRecharge) * dt, 0, 100);
+    this.pilotAbility?.update(dt);
+    const ability = this.pilotAbility?.modifiers || {};
+    this.boost = THREE.MathUtils.clamp(this.boost + (boosting ? -this.aircraft.boostDrain * (ability.boostDrain || 1) : this.aircraft.boostRecharge) * dt, 0, 100);
     const targetX = ((k.KeyD || k.ArrowRight) ? 1 : 0) - ((k.KeyA || k.ArrowLeft) ? 1 : 0);
     const targetY = ((k.KeyW || k.ArrowUp) ? 1 : 0) - ((k.KeyS || k.ArrowDown) ? 1 : 0);
     this.jet.position.x = THREE.MathUtils.damp(this.jet.position.x, targetX * 7, 2.7, dt);
     this.jet.position.y = THREE.MathUtils.damp(this.jet.position.y, 2 + targetY * 3, 2.7, dt);
     this.jet.rotation.z = THREE.MathUtils.damp(this.jet.rotation.z, -targetX * 0.48, 4, dt);
     this.jet.rotation.x = THREE.MathUtils.damp(this.jet.rotation.x, targetY * 0.16, 3, dt);
-    this.speed = THREE.MathUtils.damp(this.speed, boosting ? this.boostSpeed : this.cruiseSpeed, 1.4, dt);
+    this.speed = THREE.MathUtils.damp(this.speed, (boosting ? this.boostSpeed : this.cruiseSpeed) * (ability.speed || 1), 1.4, dt);
     if (this.jet.userData.flames) this.jet.userData.flames.forEach((flame, index) => { flame.visible = boosting; flame.scale.y = boosting ? 1.25 + Math.sin(this.clock.elapsedTime * 28 + index) * .18 : .6; });
     if (this.jet.userData.engineCores) this.jet.userData.engineCores.forEach((core, index) => {
       core.visible = boosting;
