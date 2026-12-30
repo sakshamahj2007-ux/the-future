@@ -129,14 +129,14 @@ test('Mission 1 objective HUD reports live takedown and ace states', () => {
   const campaign = new Campaign(game);
   game.campaign = campaign;
   campaign.start();
-  assert.match(objective.textContent, /HOSTILES 0 \/ 6/);
+  assert.match(objective.textContent, /HOSTILES DESTROYED 0 \/ 6/);
   assert.match(objective.textContent, /REAPER NOT YET ENGAGED/);
   assert.match(objective.textContent, /CROW VECTOR AWAITING REAPER/);
 
   campaign.onDroneDestroyed();
   campaign.onDroneDestroyed();
   campaign.onDroneDestroyed();
-  assert.match(objective.textContent, /HOSTILES 3 \/ 6/);
+  assert.match(objective.textContent, /HOSTILES DESTROYED 3 \/ 6/);
   assert.match(objective.textContent, /REAPER ACTIVE/);
 
   campaign.onLeaderDefeated({ leaderId: 'silas-veyr' });
