@@ -39,9 +39,7 @@ export class Campaign {
         : 'ACTIVE';
     const reaper = this.game.combat.namedAceSpawned ? status('silas-veyr') : 'NOT YET ENGAGED';
     const crow = this.game.combat.crowEncounterStarted ? status('lucan-threx') : 'AWAITING REAPER';
-    const objective = 'MISSION 01 // HOSTILES ' + Math.min(this.progress, 6) + ' / 6 · REAPER ' + reaper + ' · CROW VECTOR ' + crow;
-    const node = document.querySelector('#objective');
-    if (node) node.textContent = objective;
+    this.render('MISSION 01 // HOSTILES DESTROYED ' + Math.min(this.progress, 6) + ' / 6');
   }
 
   onLeaderDefeated(target) {
@@ -72,7 +70,21 @@ export class Campaign {
   render(message) {
     const objective = document.querySelector('#objective');
     const warning = document.querySelector('#warning');
-    if (objective) objective.textContent = message;
+    if (objective) {
+      const missionOne = this.index === 0 && !this.ended;
+      if (missionOne) {
+        const status = id => this.consequences.defeatedLeaders.includes(id)
+          ? 'DEFEATED'
+          : this.consequences.escapedLeaders.includes(id)
+            ? 'ESCAPED'
+            : 'ACTIVE';
+        const reaper = this.game.combat?.namedAceSpawned ? status('silas-veyr') : 'NOT YET ENGAGED';
+        const crow = this.game.combat?.crowEncounterStarted ? status('lucan-threx') : 'AWAITING REAPER';
+        objective.textContent = message + ' · REAPER ' + reaper + ' · CROW VECTOR ' + crow;
+      } else {
+        objective.textContent = message;
+      }
+    }
     if (warning) warning.textContent = this.complete ? 'CAMPAIGN COMPLETE' : this.missions[this.index].title;
   }
 
