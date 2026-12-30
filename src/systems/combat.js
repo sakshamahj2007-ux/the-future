@@ -78,10 +78,24 @@ export class Combat {
 
   createExplosion(position, color = 0xffa36d, scale = 1) {
     const group = new THREE.Group();
-    const flash = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .85 }));
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .85 }));
     flash.scale.setScalar(.7 * scale); group.add(flash);
+    const shockwave = new THREE.Mesh(
+      new THREE.TorusGeometry(.62 * scale, .055 * scale, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffd8ad, transparent: true, opacity: .82, depthWrite: false })
+    );
+    shockwave.rotation.set(Math.PI * .5, 0, THREE.MathUtils.randFloat(0, Math.PI));
+    group.add(shockwave);
+    const smoke = new THREE.Mesh(
+      new THREE.SphereGeometry(.8 * scale, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x4c5358, roughness: 1, transparent: true, opacity: .32, depthWrite: false })
+    );
+    smoke.scale.set(.55, .42, .55);
+    group.add(smoke);
+    const light = new THREE.PointLight(color, 5.5 * scale, 18 * scale);
+    group.add(light);
     const sparks = new THREE.BufferGeometry();
-    const count = 18;
+    const count = 24;
     const positions = new Float32Array(count * 3);
     const velocities = [];
     for (let i = 0; i < count; i++) {
@@ -91,7 +105,7 @@ export class Combat {
     sparks.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const points = new THREE.Points(sparks, new THREE.PointsMaterial({ color: 0xffd5a0, size: .22 * scale, transparent: true, opacity: 1 }));
     group.add(points); group.position.copy(position); this.game.scene.add(group);
-    this.effects.push({ group, flash, points, velocities, age: 0, duration: .48 });
+    this.effects.push({ group, flash, shockwave, smoke, light, points, velocities, age: 0, duration: .62 });
   }
 
   reset() {
@@ -538,6 +552,13 @@ export class Combat {
       const t = Math.min(effect.age / effect.duration, 1);
       effect.flash.scale.setScalar((.7 + t * 2.2));
       effect.flash.material.opacity = 1 - t;
+      effect.shockwave.scale.setScalar(.35 + t * 4.2);
+      effect.shockwave.material.opacity = Math.max(0, .82 * (1 - t));
+      effect.shockwave.rotation.z += dt * 1.8;
+      effect.smoke.scale.set(.55 + t * 2.2, .42 + t * 1.7, .55 + t * 2.2);
+      effect.smoke.position.y += dt * 1.6;
+      effect.smoke.material.opacity = .32 * (1 - t);
+      effect.light.intensity = Math.max(0, 5.5 * (1 - t * 1.8));
       effect.points.material.opacity = 1 - t;
       if (t >= 1) { this.game.scene.remove(effect.group); effect.dead = true; }
     }
