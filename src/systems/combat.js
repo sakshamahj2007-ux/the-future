@@ -236,8 +236,8 @@ export class Combat {
     });
   }
 
-  spawnNamedAce() {
-    if (this.namedAceSpawned) return;
+  spawnNamedAce(force = false) {
+    if (this.namedAceSpawned && !force) return;
     this.namedAceSpawned = true;
     const group = new THREE.Group();
     const craft = ENEMY_LEADER_AIRCRAFT['silas-veyr'];
@@ -271,7 +271,7 @@ export class Combat {
     this.game.scene.add(group);
     const archetype = { id:craft.id, hp:craft.combat.health, speed:craft.combat.speed, fireRate:craft.combat.fireRate, color:craft.palette.accent, emissive:craft.palette.emissive, scale:1.15, style:'ace' };
     this.targets.push({
-      group, hp:craft.combat.health, maxHp:craft.combat.health, archetype, namedAce:{name:'Silas Veyr',callsign:'REAPER',craft:craft.name},
+      group, hp:craft.combat.health, maxHp:craft.combat.health, archetype, leaderId:'silas-veyr', leaderName:'Silas Veyr', namedAce:{name:'Silas Veyr',callsign:'REAPER',craft:craft.name},
       fire:.8, phase:1.7, maneuver:0, maneuverTimer:1.15,
       strafeDir:1, evasion:0, attackRun:true, aceBreak:0
     });
@@ -283,8 +283,8 @@ export class Combat {
 
   updateMissionOneLeaderEncounters() {
     const missionOneActive = this.game.campaign.index === 0;
-    const reaperDefeated = !this.targets.some(target => target.namedAce?.callsign === 'REAPER' && target.hp > 0);
-    if (missionOneActive && this.namedAceSpawned && this.game.campaign.progress >= 4 && reaperDefeated && !this.crowEncounterStarted) {
+    const reaperResolved = this.game.campaign.isLeaderResolved('silas-veyr');
+    if (missionOneActive && this.namedAceSpawned && this.game.campaign.progress >= 4 && reaperResolved && !this.crowEncounterStarted) {
       this.crowEncounterStarted = true;
       this.spawnLeaderCraft('lucan-threx');
     }
@@ -841,6 +841,7 @@ export class Combat {
             this.game.scene.remove(target.group);
             if (target.decoy) this.addScore(10); else { this.addScore(target.namedAce ? 500 : 100); this.totalKills++; }
             if (target.namedAce) {
+              this.game.campaign.onLeaderDefeated(target);
               const warning=document.querySelector('#warning');
               if(warning) warning.textContent=target.leaderId==='kael-draven' ? 'COMMAND SHIELD DOWN // DREAD SOVEREIGN DESTROYED' : target.leaderId==='torvan-kreel' ? 'SIEGE BATTERIES SILENCED // IRON TYRANT DESTROYED' : target.leaderId==='seren-valk' ? 'VEIL JAMMER DOWN // FALSE CONTACTS CLEARED' : target.leaderId==='vexa-rhyne' ? 'NIGHTJAR EXPOSED // VEXA RHYNE DEFEATED' : target.leaderId==='lucan-threx' ? 'FORMATION BROKEN // CROW VECTOR DEFEATED' : target.leaderId==='cira-dorne' ? 'REDLINE COLD // CIRA DORNE DEFEATED' : 'ACE DOWN // SILAS VEYR · REAPER';
             }
@@ -915,6 +916,7 @@ export class Combat {
             this.game.scene.remove(missile.mesh); missile.dead=true; continue;
           }
           lock.target.hp = 0; this.game.scene.remove(lock.target.group);
+          if (lock.target.namedAce) this.game.campaign.onLeaderDefeated(lock.target);
           this.createExplosion(lock.target.group.position.clone(),0xff8a62,1.25);
           if(lock.target.decoy){this.addScore(10);}else{this.addScore(100); this.totalKills++; this.game.campaign.onDroneDestroyed();}
         } else if (lock.kind === 'core' && this.boss && lock.target.visible) {
@@ -975,6 +977,10 @@ export class Combat {
         this.spawnLeaderCraft('kael-draven');
         this.spawnLeaderCraft('torvan-kreel');
         this.torvanEncounterStarted = true;
+        for (const survivor of this.game.campaign.getMissionTwoReinforcements()) {
+          if (survivor === 'silas-veyr') this.spawnNamedAce(true);
+          else this.spawnLeaderCraft(survivor);
+        }
       }
     }
     if (this.boss) {
