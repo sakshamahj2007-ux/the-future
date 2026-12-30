@@ -88,6 +88,34 @@ document.querySelectorAll('[data-upgrade]').forEach(button => button.addEventLis
 }));
 window.addEventListener('progression-updated', renderProgression);
 renderProgression();
+const hqScreen = document.querySelector('#headquarters');
+document.querySelector('#open-hq').addEventListener('click', () => {
+  menu.classList.add('hidden');
+  brief.classList.add('hidden');
+  hqScreen.classList.remove('hidden');
+  game.enterHeadquarters();
+});
+document.querySelector('#hq-return').addEventListener('click', () => {
+  hqScreen.classList.add('hidden');
+  game.leaveHeadquarters();
+  menu.classList.remove('hidden');
+});
+document.querySelector('#hq-hangar').addEventListener('click', () => {
+  hqScreen.classList.add('hidden');
+  game.leaveHeadquarters();
+  brief.classList.remove('hidden');
+});
+const regionDetails = {
+  ashen: 'ASHEN CANYON // The frontline training and fighter operations hub.',
+  frostline: 'FROSTLINE // A hardened arctic complex specialising in stealth sorties and cold-weather systems.',
+  solaris: 'SOLARIS REACH // A desert aviation complex supporting heavy aircraft, weapons trials and long-range strike missions.',
+  tempest: 'TEMPEST OCEAN // A floating naval-air base coordinating maritime patrols and carrier operations.',
+  orbital: 'ORBITAL FRONTIER // A high-altitude station for advanced technology, orbital defence and late-campaign operations.'
+};
+document.querySelectorAll('.hq-region').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('.hq-region').forEach(item => item.classList.toggle('selected', item === button));
+  document.querySelector('#hq-region-detail').textContent = regionDetails[button.dataset.region];
+}));
 document.querySelector('#launch').addEventListener('click', () => {
   brief.classList.add('hidden'); menu.classList.add('hidden'); hud.classList.remove('hidden'); game.start();
 });
