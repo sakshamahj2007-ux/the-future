@@ -1,180 +1,157 @@
 import * as THREE from 'three';
 
-export function buildCanyon(scene) {
-  const group = new THREE.Group();
-  scene.add(group);
+function seeded(seed) {
+  let value = seed >>> 0;
+  return () => { value = (value * 1664525 + 1013904223) >>> 0; return value / 4294967296; };
+}
 
-  const rock = new THREE.MeshStandardMaterial({ color: 0x695d52, roughness: .94, metalness: .04 });
-  const sunlitRock = new THREE.MeshStandardMaterial({ color: 0x927e6b, roughness: .96 });
-  const shadowRock = new THREE.MeshStandardMaterial({ color: 0x394b50, roughness: .9 });
-  const mineral = new THREE.MeshStandardMaterial({ color: 0x277d7c, emissive: 0x0a3439, emissiveIntensity: .55, roughness: .42 });
-  const water = new THREE.MeshPhysicalMaterial({ color: 0x1d8390, metalness: .25, roughness: .2, transparent: true, opacity: .88, clearcoat: .8, clearcoatRoughness: .16 });
-
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(52, 1400, 12, 90), water);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -8, -570);
-  group.add(floor);
-
-  // Layered cliff faces replace the repeated simple cone silhouette.
-  for (let z = 28; z > -1120; z -= 34) {
-    for (const side of [-1, 1]) {
-      const h = THREE.MathUtils.randFloat(28, 62);
-      const width = THREE.MathUtils.randFloat(14, 25);
-      const cliff = new THREE.Mesh(new THREE.ConeGeometry(width, h, 5, 3), Math.random() > .5 ? rock : sunlitRock);
-      cliff.position.set(side * (27 + Math.random() * 7), h / 2 - 8, z - THREE.MathUtils.randFloat(0, 18));
-      cliff.rotation.z = side * THREE.MathUtils.randFloat(.04, .24);
-      cliff.castShadow = true;
-      cliff.receiveShadow = true;
-      group.add(cliff);
-
-      // Angular boulders and strata give the canyon a less procedural outline.
-      for (let layer = 0; layer < 3; layer++) {
-        const boulder = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), layer === 1 ? shadowRock : rock);
-        boulder.scale.set(
-          THREE.MathUtils.randFloat(5, 11),
-          THREE.MathUtils.randFloat(3, 8),
-          THREE.MathUtils.randFloat(7, 15)
-        );
-        boulder.position.set(
-          side * (THREE.MathUtils.randFloat(19, 31)),
-          THREE.MathUtils.randFloat(-3, 15),
-          z - layer * 8 - THREE.MathUtils.randFloat(0, 12)
-        );
-        boulder.rotation.set(Math.random() * .5, Math.random() * Math.PI, Math.random() * .35);
-        boulder.castShadow = true;
-        boulder.receiveShadow = true;
-        group.add(boulder);
-      }
-
-      const ledge = new THREE.Mesh(
-        new THREE.BoxGeometry(THREE.MathUtils.randFloat(4, 9), 1.4, THREE.MathUtils.randFloat(15, 30)),
-        shadowRock
-      );
-      ledge.position.set(side * 20, THREE.MathUtils.randFloat(2, 14), z - 8);
-      ledge.rotation.z = side * -.06;
-      ledge.castShadow = true;
-      group.add(ledge);
-
-      if (Math.random() > .48) {
-        const seam = new THREE.Mesh(new THREE.BoxGeometry(.12, THREE.MathUtils.randFloat(2, 6), THREE.MathUtils.randFloat(5, 12)), mineral);
-        seam.position.set(side * THREE.MathUtils.randFloat(18, 23), THREE.MathUtils.randFloat(3, 12), z - 12);
-        seam.rotation.z = side * .2;
-        group.add(seam);
+function buildWall(side, random, materials) {
+  const segments = 92;
+  const rows = 9;
+  const positions = [];
+  const colors = [];
+  const indices = [];
+  const near = [];
+  const far = [];
+  for (let j = 0; j <= segments; j++) {
+    const z = 55 - j * 13.2;
+    const drift = Math.sin(j * .19 + side) * 5 + Math.sin(j * .047) * 7;
+    const base = side * (31 + drift);
+    const crest = 30 + random() * 30 + Math.sin(j * .12) * 9;
+    for (let i = 0; i <= rows; i++) {
+      const t = i / rows;
+      const rough = (Math.sin(j * .71 + i * 2.4) + Math.sin(j * .21 - i * 1.7)) * 1.35;
+      const x = base + side * (t * (8 + rough) + Math.sin(t * 7 + j * .3) * 1.7);
+      const y = -10 + t * crest + Math.sin(j * .31 + t * 8) * (1.2 + t * 2.5);
+      positions.push(x, y, z);
+      const shade = THREE.MathUtils.clamp(.68 + t * .25 + Math.sin(j * .23 + i) * .09, .38, 1);
+      colors.push(shade * (side < 0 ? .82 : 1), shade * (side < 0 ? .91 : .83), shade * (side < 0 ? .88 : .72));
+      if (j < segments && i < rows) {
+        const a = j * (rows + 1) + i, b = a + rows + 1;
+        if (side < 0) indices.push(a, b, a + 1, b, b + 1, a + 1);
+        else indices.push(a, a + 1, b, b, a + 1, b + 1);
       }
     }
   }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const wall = new THREE.Mesh(geometry, materials.wall);
+  wall.castShadow = true; wall.receiveShadow = true;
+  return wall;
+}
 
-  // Distant mesas establish scale beyond the immediate canyon walls.
-  for (let i = 0; i < 22; i++) {
-    const mesa = new THREE.Mesh(
-      new THREE.CylinderGeometry(THREE.MathUtils.randFloat(12, 28), THREE.MathUtils.randFloat(20, 38), THREE.MathUtils.randFloat(28, 75), 6, 2),
-      i % 3 === 0 ? sunlitRock : shadowRock
-    );
-    mesa.position.set(THREE.MathUtils.randFloatSpread(340), -5, -180 - Math.random() * 1050);
-    mesa.castShadow = true;
-    group.add(mesa);
+export function buildCanyon(scene) {
+  const random = seeded(731942);
+  const group = new THREE.Group();
+  scene.add(group);
+  const wallMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff, vertexColors: true, roughness: .94, metalness: .015,
+    flatShading: false
+  });
+  const strataMaterials = [
+    new THREE.MeshStandardMaterial({ color: 0x766657, roughness: .96 }),
+    new THREE.MeshStandardMaterial({ color: 0x4b5551, roughness: .98 }),
+    new THREE.MeshStandardMaterial({ color: 0x9b8065, roughness: .94 })
+  ];
+  const materials = { wall: wallMaterial };
+  group.add(buildWall(-1, random, materials), buildWall(1, random, materials));
+
+  // Broad, broken sediment bands follow the cliff contours instead of repeating box ledges.
+  for (let side of [-1, 1]) {
+    for (let i = 0; i < 42; i++) {
+      const z = 38 - i * 27 + (random() - .5) * 13;
+      const width = 7 + random() * 14;
+      const shelf = new THREE.Mesh(
+        new THREE.BoxGeometry(width, .45 + random() * 1.1, 5 + random() * 14),
+        strataMaterials[i % 3]
+      );
+      shelf.position.set(side * (29 + random() * 6), -1 + random() * 28, z);
+      shelf.rotation.set((random() - .5) * .12, (random() - .5) * .3, side * (-.08 + random() * .16));
+      shelf.castShadow = true; shelf.receiveShadow = true; group.add(shelf);
+    }
   }
 
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(9, 32, 24), new THREE.MeshBasicMaterial({ color: 0xffd4a1 }));
-  sun.position.set(45, 42, -280);
-  scene.add(sun);
+  // Talus fans and fractured boulders create a readable transition from wall to river.
+  const rockMaterials = [
+    new THREE.MeshStandardMaterial({ color: 0x62594f, roughness: .98 }),
+    new THREE.MeshStandardMaterial({ color: 0x82705c, roughness: .96 }),
+    new THREE.MeshStandardMaterial({ color: 0x3c4948, roughness: .98 })
+  ];
+  const rockGeometry = new THREE.IcosahedronGeometry(1, 1);
+  const dummy = new THREE.Object3D();
+  for (let m = 0; m < rockMaterials.length; m++) {
+    const count = 100;
+    const rocks = new THREE.InstancedMesh(rockGeometry, rockMaterials[m], count);
+    for (let i = 0; i < count; i++) {
+      const side = random() < .5 ? -1 : 1;
+      const scale = .8 + random() * 3.6;
+      dummy.position.set(side * (15 + random() * 16), -7 + random() * 5, 35 - random() * 1180);
+      dummy.scale.set(scale * (1.1 + random()), scale * (.45 + random() * .45), scale * (1.2 + random()));
+      dummy.rotation.set(random() * .5, random() * Math.PI, random() * .5);
+      dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix);
+    }
+    rocks.castShadow = true; rocks.receiveShadow = true; group.add(rocks);
+  }
 
-  const haze = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 24, 16),
-    new THREE.MeshBasicMaterial({ color: 0x8eafb8, transparent: true, opacity: .045, side: THREE.BackSide, depthWrite: false })
-  );
-  haze.scale.set(420, 190, 720);
-  haze.position.set(0, 45, -440);
-  scene.add(haze);
+  // A shallow river with subtle animated normal ripples, not a featureless cyan slab.
+  const waterMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x176c72, metalness: .12, roughness: .24, clearcoat: .9,
+    clearcoatRoughness: .12, transparent: true, opacity: .96
+  });
+  waterMaterial.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <common>',
+      '#include <common>\nvarying vec3 vRiverWorld;'
+    ).replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvRiverWorld = (modelMatrix * vec4(position, 1.0)).xyz;\ntransformed.y += sin(position.x * 0.34 + position.y * 0.2) * 0.10 + sin(position.y * 0.16) * 0.07;'
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <common>',
+      '#include <common>\nvarying vec3 vRiverWorld;'
+    ).replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\nfloat riverRipple = sin(vRiverWorld.x * 0.48 + vRiverWorld.z * 0.17) * sin(vRiverWorld.z * 0.31);\ndiffuseColor.rgb *= 0.94 + riverRipple * 0.045;'
+    );
+  };
+  waterMaterial.customProgramCacheKey = () => 'aegis-river-ripple-v2';
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(58, 1320, 48, 220), waterMaterial);
+  water.rotation.x = -Math.PI / 2; water.position.set(0, -7.2, -555);
+  water.receiveShadow = true; group.add(water);
+
+  const foamMaterial = new THREE.MeshBasicMaterial({ color: 0x9ed8d0, transparent: true, opacity: .13, depthWrite: false });
+  for (let i = 0; i < 38; i++) {
+    const foam = new THREE.Mesh(new THREE.TorusGeometry(1.4 + random() * 2.5, .035, 5, 32), foamMaterial);
+    foam.rotation.x = Math.PI / 2;
+    foam.position.set((random() - .5) * 34, -7.08, 35 - random() * 1160);
+    foam.scale.set(1.8 + random() * 2.4, .65 + random() * .5, 1);
+    group.add(foam);
+  }
+
+  // Distant layered mesas and atmospheric ridges establish a much larger world.
+  const farMaterial = new THREE.MeshStandardMaterial({ color: 0x667a78, roughness: 1, flatShading: true });
+  const sunlitFar = new THREE.MeshStandardMaterial({ color: 0xa28d73, roughness: 1, flatShading: true });
+  for (let i = 0; i < 34; i++) {
+    const height = 35 + random() * 95;
+    const mesa = new THREE.Mesh(new THREE.CylinderGeometry(16 + random() * 20, 28 + random() * 30, height, 7, 3), i % 4 === 0 ? sunlitFar : farMaterial);
+    mesa.position.set((random() - .5) * 360, -9 + height * .38, -160 - random() * 1200);
+    mesa.rotation.y = random() * Math.PI; mesa.castShadow = true; group.add(mesa);
+  }
+
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffd7ad }));
+  sun.position.set(105, 88, -430); scene.add(sun);
+  const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(18, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffc58d, transparent: true, opacity: .1, depthWrite: false }));
+  sunGlow.position.copy(sun.position); scene.add(sunGlow);
 
   const dustPositions = [];
-  for (let i = 0; i < 900; i++) dustPositions.push(THREE.MathUtils.randFloatSpread(90), THREE.MathUtils.randFloat(-7, 34), -Math.random() * 1100);
+  for (let i = 0; i < 700; i++) dustPositions.push((random() - .5) * 90, -5 + random() * 42, 35 - random() * 1200);
   const dustGeometry = new THREE.BufferGeometry();
   dustGeometry.setAttribute('position', new THREE.Float32BufferAttribute(dustPositions, 3));
-  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: 0xffd7ad, size: .16, transparent: true, opacity: .38, depthWrite: false }));
+  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: 0xf0d5b3, size: .13, transparent: true, opacity: .25, depthWrite: false }));
   group.add(dust);
-
-
-  // Layered geological shelves and scattered basalt provide stronger scale cues
-  // without introducing hundreds of independently animated draw calls.
-  const strataMaterial = new THREE.MeshStandardMaterial({
-    color: 0x806f61, roughness: .92, metalness: .02
-  });
-  const strataDark = new THREE.MeshStandardMaterial({
-    color: 0x34464b, roughness: .88, metalness: .04
-  });
-  for (let i = 0; i < 92; i++) {
-    const side = i % 2 === 0 ? -1 : 1;
-    const z = 12 - Math.floor(i / 2) * 24 - THREE.MathUtils.randFloat(0, 13);
-    const shelf = new THREE.Mesh(
-      new THREE.BoxGeometry(THREE.MathUtils.randFloat(5, 13), THREE.MathUtils.randFloat(.7, 1.8), THREE.MathUtils.randFloat(10, 23)),
-      i % 4 === 0 ? strataDark : strataMaterial
-    );
-    shelf.position.set(side * THREE.MathUtils.randFloat(20, 29), THREE.MathUtils.randFloat(-1, 20), z);
-    shelf.rotation.set(THREE.MathUtils.randFloat(-.08, .08), THREE.MathUtils.randFloat(-.12, .12), side * THREE.MathUtils.randFloat(-.16, .16));
-    shelf.castShadow = true;
-    shelf.receiveShadow = true;
-    group.add(shelf);
-  }
-
-  // Instanced talus rocks add close-range detail at a controlled draw-call cost.
-  const talusGeometry = new THREE.IcosahedronGeometry(1, 1);
-  const talus = new THREE.InstancedMesh(talusGeometry, strataDark, 260);
-  const talusLight = new THREE.InstancedMesh(talusGeometry, strataMaterial, 180);
-  const dummy = new THREE.Object3D();
-  let darkIndex = 0;
-  let lightIndex = 0;
-  for (let i = 0; i < 440; i++) {
-    const side = Math.random() > .5 ? -1 : 1;
-    dummy.position.set(
-      side * THREE.MathUtils.randFloat(13, 32),
-      THREE.MathUtils.randFloat(-7, 9),
-      THREE.MathUtils.randFloat(-1100, 40)
-    );
-    const scale = THREE.MathUtils.randFloat(0.35, 1.8);
-    dummy.scale.set(scale * THREE.MathUtils.randFloat(1, 2.2), scale * .55, scale * THREE.MathUtils.randFloat(1.2, 2.8));
-    dummy.rotation.set(Math.random() * .7, Math.random() * Math.PI, Math.random() * .6);
-    dummy.updateMatrix();
-    if (i % 3 === 0) talusLight.setMatrixAt(lightIndex++, dummy.matrix);
-    else talus.setMatrixAt(darkIndex++, dummy.matrix);
-  }
-  talus.count = darkIndex;
-  talusLight.count = lightIndex;
-  talus.castShadow = true;
-  talus.receiveShadow = true;
-  talusLight.castShadow = true;
-  talusLight.receiveShadow = true;
-  group.add(talus, talusLight);
-
-  // Mineral seams now have small crystal clusters that catch the canyon light.
-  const crystalMaterial = new THREE.MeshStandardMaterial({
-    color: 0x42d9d0, emissive: 0x087c83, emissiveIntensity: 1.15,
-    metalness: .42, roughness: .24
-  });
-  const crystalGeometry = new THREE.OctahedronGeometry(.55, 0);
-  const crystals = new THREE.InstancedMesh(crystalGeometry, crystalMaterial, 84);
-  for (let i = 0; i < 84; i++) {
-    const side = i % 2 ? 1 : -1;
-    dummy.position.set(side * THREE.MathUtils.randFloat(17, 24), THREE.MathUtils.randFloat(2, 13), THREE.MathUtils.randFloat(-1080, 25));
-    dummy.scale.set(THREE.MathUtils.randFloat(.5, 1.5), THREE.MathUtils.randFloat(1, 2.8), THREE.MathUtils.randFloat(.5, 1.4));
-    dummy.rotation.set(Math.random() * .4, Math.random() * Math.PI, Math.random() * .4);
-    dummy.updateMatrix();
-    crystals.setMatrixAt(i, dummy.matrix);
-  }
-  crystals.castShadow = true;
-  group.add(crystals);
-
-  // Long low-opacity cloud banks soften the far horizon and add depth separation.
-  const cloudMaterial = new THREE.MeshBasicMaterial({
-    color: 0xc2d7d7, transparent: true, opacity: .055,
-    depthWrite: false, side: THREE.DoubleSide
-  });
-  for (let i = 0; i < 9; i++) {
-    const cloud = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), cloudMaterial);
-    cloud.scale.set(THREE.MathUtils.randFloat(38, 85), THREE.MathUtils.randFloat(5, 12), THREE.MathUtils.randFloat(18, 36));
-    cloud.position.set(THREE.MathUtils.randFloatSpread(190), THREE.MathUtils.randFloat(22, 55), -180 - i * 112);
-    group.add(cloud);
-  }
 
   return { group, dust };
 }
