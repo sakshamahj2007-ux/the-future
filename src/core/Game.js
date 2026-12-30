@@ -86,8 +86,8 @@ export class Game {
     this.hqYaw = 0;
     this.hqPitch = -0.08;
     this.camera.far = 300;
-    this.camera.position.set(0, 5.5, 12);
-    this.camera.lookAt(0, 5, 0);
+    this.camera.position.set(0, 1.7, 12);
+    this.camera.lookAt(0, 1.4, 0);
     this.camera.updateProjectionMatrix();
   }
 
