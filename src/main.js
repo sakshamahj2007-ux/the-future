@@ -162,6 +162,7 @@ function renderPilotCareer() {
     <div class="career-stat"><span>VICTORIES</span><b>${career.victories}</b></div>
     <div class="career-stat"><span>HOSTILES</span><b>${career.totalKills}</b></div>
     <div class="career-stat"><span>BEST SCORE</span><b>${String(career.bestScore).padStart(6,'0')}</b></div>
+    <div class="career-stat"><span>QUALIFIED PILOTS</span><b>${(career.qualifiedPilots||[]).length}/6</b></div>
     <div class="career-stat"><span>AIR TIME</span><b>${hours}H ${minutes}M</b></div>
     <div class="career-awards"><span>COMMENDATIONS</span><div>${awards.length ? awards.map(award=>`<b>${award}</b>`).join('') : '<small>NO COMMENDATIONS EARNED</small>'}</div></div>`;
 }
@@ -246,7 +247,8 @@ window.addEventListener('sortie-ended', event => {
     '<span>HOSTILES DESTROYED</span><b>' + r.kills + '</b>',
     '<span>FINAL SCORE</span><b>' + String(r.score).padStart(6, '0') + '</b>',
     '<span>FLIGHT TIME</span><b>' + Math.floor(r.seconds / 60) + ':' + String(r.seconds % 60).padStart(2, '0') + '</b>',
-    '<span>PILOT QUALIFICATION</span><b>' + (r.pilotTrial?.complete ? 'QUALIFIED // ' : 'INCOMPLETE // ') + (r.pilotTrial?.title || 'NO TRIAL') + '</b>'
+    '<span>PILOT QUALIFICATION</span><b>' + (r.pilotTrial?.complete ? 'QUALIFIED // ' : 'INCOMPLETE // ') + (r.pilotTrial?.title || 'NO TRIAL') + '</b>',
+    ...(r.pilotQualified ? ['<span>QUALIFICATION REWARD</span><b>+200 CREDITS // PILOT RECORD UPDATED</b>'] : [])
   ].map(x => '<div>' + x + '</div>').join('');
   pause.classList.add('hidden');
   results.classList.remove('hidden');
