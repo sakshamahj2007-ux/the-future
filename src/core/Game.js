@@ -90,6 +90,18 @@ export class Game {
     this.frontier = new FrontierSystems(this);
     this.campaign = new Campaign(this);
     this.dialogue = new RadioDialogue();
+    this.missionTutorial.onTaskComplete = (action, result) => {
+      const callsign = this.pilotProfile?.callsign || 'PILOT';
+      const prompts = {
+        maneuver: 'Lateral manoeuvre verified. Keep changing your vector under fire.',
+        boost: 'Afterburner response confirmed. Watch your remaining reserve.',
+        ability: 'Pilot ability online. Use its effect when the threat window matters.',
+        weapon: 'Cannon systems confirmed. Control your firing window.',
+        lock: 'Target lock acquired. Confirm the threat before committing a missile.',
+        'tutorial-complete': 'Flight basics complete. You are cleared to handle the hostile aces.'
+      };
+      this.dialogue.show(callsign + ' // FLIGHT TRAINING', prompts[action] || result.directive, action === 'tutorial-complete' ? 5200 : 3000);
+    };
     this.relationships = new RelationshipSystem();
     this.headquarters = buildHeadquarters(this.scene);
     this.headquarters.group.visible = false;
