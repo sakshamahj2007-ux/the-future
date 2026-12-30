@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#07111d" />
-  <title>THE FUTURE — Aerial Combat</title>
+  <meta name="description" content="AEGIS: EDGE OF THE FRONTIER — a next-generation aerial combat campaign." />
+  <title>AEGIS: EDGE OF THE FRONTIER — Aerial Combat</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -12,33 +13,96 @@
   <canvas id="game"></canvas>
   <div class="vignette"></div>
   <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">F</span><span>THE <b>FUTURE</b><small>TACTICAL FLIGHT SYSTEMS</small></span></a>
+    <a class="brand" href="#"><span class="brand-mark">A</span><span><b>AEGIS</b><small>EDGE OF THE FRONTIER</small></span></a>
     <div class="top-status"><i></i> SIMULATION ONLINE <span>BUILD 01.01</span></div>
   </header>
+  <section id="pilot-selection" class="pilot-selection hidden" aria-label="Permanent pilot selection">
+    <div class="pilot-select-panel">
+      <div class="eyebrow">AEGIS PERSONNEL // INITIAL ASSIGNMENT</div>
+      <h2>CHOOSE YOUR<br><em>CALLSIGN.</em></h2>
+      <p class="pilot-select-intro">Your pilot is your identity throughout this campaign. Each specialist has different strengths and weaknesses. This choice is permanent for this save file.</p>
+      <div id="pilot-choice-grid" class="pilot-choice-grid"></div>
+      <div id="pilot-choice-detail" class="pilot-choice-detail">SELECT A PILOT TO REVIEW THEIR FLIGHT PROFILE.</div>
+      <div class="pilot-lock-warning">WARNING // CONFIRMATION IS PERMANENT. YOUR PILOT CANNOT BE CHANGED LATER IN THIS SAVE.</div>
+      <button id="confirm-pilot" class="primary" disabled>CONFIRM PILOT ASSIGNMENT</button>
+    </div>
+  </section>
   <main id="menu" class="menu">
     <section class="hero-copy">
       <div class="eyebrow"><span></span> NEXT-GENERATION COMBAT FLIGHT</div>
       <h1>OWN THE<br><em>SKYLINE.</em></h1>
       <p>Enter a hostile frontier where every canyon, storm and enemy formation is part of the fight.</p>
-      <div class="hero-actions"><button id="launch" class="primary">INITIATE SORTIE <span>↗</span></button><button id="hangar" class="secondary">FLIGHT BRIEF</button></div>
-      <div class="key-hint">WASD / ARROWS <span>FLIGHT</span> &nbsp; SPACE <span>FIRE</span> &nbsp; SHIFT <span>AFTERBURNER</span> &nbsp; C <span>CAMERA</span> &nbsp; X <span>EMP</span></div>
+      <div class="hero-actions"><button id="launch" class="primary">INITIATE SORTIE <span>↗</span></button><button id="hangar" class="secondary">HANGAR / FLIGHT BRIEF</button><button id="open-hq" class="secondary">AEGIS-PRIME // HQ</button></div>
+      <div id="pilot-current" class="pilot-current"></div>
+      <div class="key-hint">WASD / ARROWS <span>FLIGHT</span> &nbsp; SPACE <span>FIRE</span> &nbsp; M <span>LOCK</span> &nbsp; F <span>MISSILE</span> &nbsp; G <span>FLARES</span> &nbsp; SHIFT <span>AFTERBURNER</span> &nbsp; Q <span>PILOT ABILITY</span> &nbsp; C <span>CAMERA</span></div>
     </section>
     <section class="mission-card">
       <div class="card-top"><span>MISSION 001</span><span class="live-dot">LIVE</span></div>
       <div class="mission-art"><div class="sun"></div><div class="mountain m1"></div><div class="mountain m2"></div><div class="river"></div><div class="art-label">FRONTIER // SECTOR 07</div></div>
       <div class="mission-info"><div><small>OPERATION</small><b>SHATTERED HORIZON</b></div><div><small>THREAT LEVEL</small><b class="danger">ELEVATED</b></div></div>
-      <div class="mission-line"><span>PRIMARY OBJECTIVE</span><b>REACH THE EXTRACTION ZONE</b></div>
+      <div class="mission-line"><span>PRIMARY OBJECTIVE</span><b>CLEAR 6 HOSTILES · INTERCEPT CROW VECTOR</b></div>
     </section>
   </main>
-  <aside id="brief" class="brief hidden"><button id="close-brief">×</button><div class="eyebrow">FLIGHT BRIEFING</div><h2>STAY FAST.<br>STAY ALIVE.</h2><p>Navigate the canyon, destroy hostile drones and survive the incoming heavy carrier. Red core nodes on the carrier are destructible weakpoints. Enemy drones now fire back, so evade incoming shots and use the EMP (X) to clear nearby hostiles.</p><div class="brief-grid"><span>01 <b>WASD / ARROWS</b> — steer</span><span>02 <b>SPACE</b> — cannon</span><span>03 <b>SHIFT</b> — afterburner</span><span>04 <b>C</b> — camera</span><span>05 <b>X</b> — EMP pulse</span><span>06 <b>ESC</b> — pause</span></div></aside>
+  <section id="mission-briefing" class="mission-briefing hidden" aria-label="Mission one briefing" aria-labelledby="mission-briefing-title">
+    <div class="mission-briefing-panel">
+      <div class="eyebrow">AEGIS STRATEGIC COMMAND // PRIORITY TRANSMISSION</div>
+      <div class="mission-briefing-index">OPERATION 001 <span>·</span> FRONTIER SECTOR 07</div>
+      <h2 id="mission-briefing-title">SHATTERED <em>HORIZON</em></h2>
+      <p class="mission-briefing-lead">A hostile strike group has seized the canyon approach. Clear the intercept corridor before the enemy carrier can establish a forward position.</p>
+      <div class="mission-briefing-grid">
+        <article><small>PRIMARY OBJECTIVE</small><b>DESTROY 6 HOSTILE CONTACTS</b><p>Clear the hostile screen and open the canyon approach.</p></article>
+        <article><small>HIGH-VALUE TARGETS</small><b>REAPER // CROW VECTOR</b><p>Two enemy aces. Their survival or defeat changes the reinforcements encountered later.</p></article>
+        <article><small>FLIGHT DIRECTIVE</small><b>BRING YOUR SQUADRON HOME</b><p>Wingmen can be damaged and will rejoin after a reserve-aircraft recovery.</p></article>
+        <article><small>THREAT ASSESSMENT</small><b class="mission-threat">ELEVATED // ACE INTERCEPT</b><p>Expect aggressive pursuit, coordinated fire and a difficult first engagement.</p></article>
+      </div>
+      <div id="mission-briefing-pilot" class="mission-briefing-pilot">PILOT ASSIGNMENT // CONFIRMED</div>
+      <div class="mission-briefing-controls">WASD / ARROWS FLIGHT · SPACE CANNON · M TARGET LOCK · F MISSILE · G FLARES · SHIFT BOOST · Q PILOT ABILITY · V SQUADRON ORDERS</div>
+      <div class="mission-briefing-actions"><button id="cancel-mission-briefing" class="secondary" type="button">BACK TO HANGAR</button><button id="confirm-mission-launch" class="primary" type="button">DEPLOY TO FRONTIER ↗</button></div>
+    </div>
+  </section>
+  <section id="headquarters" class="headquarters hidden" aria-label="AEGIS headquarters">
+    <div class="hq-topline"><span>AEGIS STRATEGIC COMMAND</span><b>FLAGSHIP // AEGIS-PRIME</b><span class="hq-live">AIRBORNE · OPERATIONAL</span></div>
+    <div class="hq-panel">
+      <div class="eyebrow">MOBILE COMMAND FORTRESS</div>
+      <h2>AEGIS-<em>PRIME</em></h2>
+      <p class="hq-lead">The central command ship. A flying fortress carrying the fleet, command staff and the strategic heart of AEGIS.</p>
+      <div class="hq-stats"><div><small>CLASS</small><b>COLOSSUS MOBILE CARRIER</b></div><div><small>ROLE</small><b>FLEET COMMAND / AIR OPERATIONS</b></div><div><small>STATUS</small><b>ACTIVE ABOVE THE FRONTIER</b></div></div>
+      <div class="eyebrow hq-region-label">REGIONAL COMMAND NETWORK</div>
+      <p class="hq-region-copy">Select a regional command to review its operational identity. Regional bases will become visitable locations as their 3D environments are built.</p>
+      <div class="hq-regions">
+        <button class="hq-region selected" data-region="ashen"><b>ASHEN CANYON</b><small>CLIFFSIDE FORTRESS · TRAINING</small></button>
+        <button class="hq-region" data-region="frostline"><b>FROSTLINE</b><small>ARCTIC COMPLEX · STEALTH</small></button>
+        <button class="hq-region" data-region="solaris"><b>SOLARIS REACH</b><small>DESERT BASE · HEAVY AIRCRAFT</small></button>
+        <button class="hq-region" data-region="tempest"><b>TEMPEST OCEAN</b><small>FLOATING BASE · NAVAL AIR</small></button>
+        <button class="hq-region" data-region="orbital"><b>ORBITAL FRONTIER</b><small>SPACE STATION · ADVANCED TECH</small></button>
+      </div>
+      <div id="hq-region-detail" class="hq-region-detail">ASHEN CANYON // The frontline training and fighter operations hub.</div>
+      <div class="eyebrow hq-region-label">ONBOARD DECK ACCESS</div>
+      <div class="hq-rooms">
+        <button class="hq-room selected" data-hq-room="bridge"><b>01 // COMMAND BRIDGE</b><small>FLAGSHIP CONTROL</small></button>
+        <button class="hq-room" data-hq-room="hangar"><b>02 // FLEET HANGAR</b><small>FIGHTER OPERATIONS</small></button>
+        <button class="hq-room" data-hq-room="engineering"><b>03 // ENGINEERING CORE</b><small>REACTOR / PROPULSION</small></button>
+        <button class="hq-room" data-hq-room="quarters"><b>04 // PILOT QUARTERS</b><small>CREW / REST DECK</small></button>
+        <button class="hq-room" data-hq-room="operations"><b>05 // OPERATIONS</b><small>INTELLIGENCE / TACTICS</small></button>
+      </div>
+      <div id="hq-deck-detail" class="hq-region-detail">EXTERIOR // AEGIS-PRIME flight deck overview.</div>
+      <div id="hq-interaction" class="hq-interaction">WASD MOVE · MOUSE LOOK · E INTERACT · CLICK SCENE TO CAPTURE MOUSE</div>
+      <button id="hq-console-action" class="secondary hidden" type="button">OPEN SYSTEM</button>
+      <div class="hq-actions"><button id="hq-exterior" class="secondary">VIEW EXTERIOR</button><button id="hq-hangar" class="primary">AIRCRAFT SELECTION ↗</button><button id="hq-return" class="secondary">EXIT HEADQUARTERS</button></div>
+    </div>
+    <div class="hq-caption">AEGIS-PRIME // VISUAL RECONSTRUCTION · CENTRAL COMMAND</div>
+  </section>
+  <aside id="brief" class="brief hidden"><button id="close-brief">×</button><div class="eyebrow">HANGAR // AIRFRAME SELECTION</div><h2>CHOOSE YOUR<br>ADVANTAGE.</h2><p class="hangar-intro">Select an aircraft before launching. Each airframe changes speed, boost and survivability. Your selection is saved on this device.</p><div class="aircraft-grid"><button class="aircraft-card selected" data-aircraft="vanguard"><span class="aircraft-code">A-01 // STANDARD</span><b>VANGUARD</b><small>BALANCED INTERCEPTOR</small><span class="aircraft-stat">ARMOUR 100 · SPEED 145 · BOOST 230</span></button><button class="aircraft-card" data-aircraft="phantom"><span class="aircraft-code">X-02 // SPEED</span><b>PHANTOM</b><small>HIGH-SPEED INTERCEPTOR</small><span class="aircraft-stat">ARMOUR 82 · SPEED 165 · BOOST 265</span></button><button class="aircraft-card" data-aircraft="bulwark"><span class="aircraft-code">H-03 // HEAVY</span><b>BULWARK</b><small>HEAVY ASSAULT CRAFT</small><span class="aircraft-stat">ARMOUR 135 · SPEED 125 · BOOST 195</span></button><button class="aircraft-card" data-aircraft="tempest"><span class="aircraft-code">F-04 // AGILITY</span><b>TEMPEST</b><small>AGILE DOGFIGHTER</small><span class="aircraft-stat">ARMOUR 92 · SPEED 158 · BOOST 248</span></button><button class="aircraft-card" data-aircraft="wraith"><span class="aircraft-code">S-05 // STEALTH</span><b>WRAITH</b><small>LOW-OBSERVABLE STRIKER</small><span class="aircraft-stat">ARMOUR 88 · SPEED 152 · BOOST 242</span></button><button class="aircraft-card" data-aircraft="talon"><span class="aircraft-code">D-06 // CLOSE</span><b>TALON</b><small>CLOSE-RANGE INTERCEPTOR</small><span class="aircraft-stat">ARMOUR 96 · SPEED 150 · BOOST 238</span></button><button class="aircraft-card" data-aircraft="spectre"><span class="aircraft-code">I-07 // ADVANCED</span><b>SPECTRE</b><small>ADVANCED INTERCEPTOR</small><span class="aircraft-stat">ARMOUR 105 · SPEED 160 · BOOST 250</span></button><button class="aircraft-card" data-aircraft="valkyrie"><span class="aircraft-code">V-08 // STRIKE</span><b>VALKYRIE</b><small>PRECISION STRIKE FIGHTER</small><span class="aircraft-stat">ARMOUR 112 · SPEED 142 · BOOST 225</span></button><button class="aircraft-card" data-aircraft="revenant"><span class="aircraft-code">R-09 // EXPERIMENTAL</span><b>REVENANT</b><small>EXPERIMENTAL ASSAULT</small><span class="aircraft-stat">ARMOUR 125 · SPEED 148 · BOOST 235</span></button><button class="aircraft-card" data-aircraft="eclipse"><span class="aircraft-code">AEGIS-0 // PROTOTYPE</span><b>ECLIPSE</b><small>CLASSIFIED LEGENDARY PROTOTYPE</small><span class="aircraft-stat">ARMOUR 190 · SPEED 205 · BOOST 330</span></button></div><p id="aircraft-status" class="aircraft-status">SELECTED // VANGUARD A-01</p><section id="character-dossier" class="character-dossier" aria-label="Character dossier"></section>
+    <section class="pilot-career-panel"><div class="eyebrow">ROOK // SERVICE RECORD</div><h3>PILOT CAREER</h3><div id="pilot-career" class="pilot-career" aria-live="polite"></div></section>
+    <section class="upgrade-bay"><div class="upgrade-heading"><div><div class="eyebrow">PILOT PROGRESSION</div><h3>HANGAR UPGRADES</h3></div><div class="credit-wallet"><span>CREDITS</span><b id="credit-balance">0000</b></div></div><p class="upgrade-note">Complete mission objectives to earn credits. Upgrades persist on this device and apply to every aircraft.</p><div class="upgrade-grid"><article class="upgrade-card"><div><b>ENGINE TUNING</b><small id="engine-level">LEVEL 0 / 3</small><span>+5% cruise and boost speed per level</span></div><button data-upgrade="engine">UPGRADE</button></article><article class="upgrade-card"><div><b>REINFORCED ARMOUR</b><small id="armour-level">LEVEL 0 / 3</small><span>+10% airframe integrity per level</span></div><button data-upgrade="armour">UPGRADE</button></article><article class="upgrade-card"><div><b>WEAPON CALIBRATION</b><small id="weapon-level">LEVEL 0 / 3</small><span>+1 cannon damage per level</span></div><button data-upgrade="weapon">UPGRADE</button></article></div></section><div class="eyebrow briefing-heading">OPERATION // FRONTIER FALL</div><h2>THREE MISSIONS.<br>ONE FRONTIER.</h2><p>The hostile carrier has entered Sector 07. Fight through its drone screen, destroy its exposed core nodes, then intercept the extraction gate before it passes your aircraft.</p><div class="campaign-steps"><article><small>MISSION 01 // SHATTERED HORIZON</small><b>Destroy 6 hostile targets</b><span>Break the enemy screen and secure the canyon approach.</span></article><article><small>MISSION 02 // IRON WRAITH</small><b>Destroy the capital airship</b><span>Hit all five red core nodes to bring down the carrier.</span></article><article><small>MISSION 03 // LAST LIGHT</small><b>Intercept the extraction gate</b><span>Steer into the glowing cyan ring before it passes.</span></article></div><div class="brief-grid"><span><b>WASD / ARROWS</b> — steer</span><span><b>SPACE</b> — cannon</span><span><b>M</b> — target lock</span><span><b>F</b> — launch missile</span><span><b>G</b> — deploy flares</span><span><b>SHIFT</b> — afterburner</span><span><b>C</b> — camera</span><span><b>Q</b> — pilot ability</span><span><b>ESC</b> — pause</span></div></aside>
   <section id="hud" class="hud hidden">
     <div class="hud-left"><div class="hud-label">AIRFRAME INTEGRITY</div><div class="meter"><i id="health"></i></div><div class="hud-readout"><span id="health-text">100%</span><span id="speed">SPEED 000</span></div><div class="hud-label score-label">SCORE <b id="score">000000</b></div></div>
     <div class="hud-center"><div id="objective">OBJECTIVE // CLEAR THE FLIGHT PATH</div><div id="warning"></div></div>
-    <div class="hud-right"><div class="hud-label">WEAPON SYSTEM</div><b>VULCAN / MK-II</b><div class="ammo">∞ <span>ROUNDS</span></div><div id="boost">AFTERBURNER READY</div></div>
+    <div class="hud-right"><div class="hud-label">WEAPON SYSTEM</div><b>VULCAN / MK-II</b><div class="ammo">∞ <span>ROUNDS</span></div><div id="boost">AFTERBURNER READY</div><div id="missile-status">MISSILES 6/6 · FLARES READY</div><div id="squad-status">SQUADRON // AWAITING LAUNCH</div></div>
     <div class="reticle">＋</div>
     <div class="bottom-hud"><span>ALT <b id="altitude">1200</b></span><span>SECTOR <b>07 / FRONTIER</b></span><span id="weather-label">WEATHER // CLEAR</span></div>
   </section>
-  <div id="pause" class="pause hidden"><div class="eyebrow">FLIGHT SYSTEMS STANDBY</div><h2>PAUSED</h2><button id="resume" class="primary">RESUME SORTIE ↗</button></div>
+  <div id="pause" class="pause hidden"><div class="eyebrow">FLIGHT SYSTEMS STANDBY</div><h2>PAUSED</h2><button id="resume" class="primary">RESUME SORTIE ↗</button></div>\n  <section id="results" class="pause results hidden"><div class="eyebrow">AFTER ACTION REPORT // SECTOR 07</div><h2 id="result-title">SORTIE FAILED</h2><div id="result-details" class="result-details"></div><div class="result-actions"><button id="replay" class="primary">REPLAY CAMPAIGN ↗</button><button id="return-menu" class="secondary">RETURN TO HANGAR</button></div></section>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
