@@ -13,6 +13,7 @@ export class Campaign {
 
   reset() {
     if (this.extraction?.group) this.game.scene.remove(this.extraction.group);
+    this.clearRescueConvoy();
     this.index = 0;
     this.progress = 0;
     this.complete = false;
@@ -133,7 +134,7 @@ export class Campaign {
       return;
     }
     const objective = document.querySelector('#objective');
-    if (objective) objective.textContent = 'MISSION 03 // INTERCEPT EXTRACTION GATE';
+    if (objective) objective.textContent = 'MISSION 03 // KEEP FORMATION · REACH EXTRACTION GATE';
   }
 
   failExtraction() {
@@ -154,6 +155,7 @@ export class Campaign {
   finish(success, reason) {
     if (this.ended) return;
     this.ended = true;
+    if (!success) this.clearRescueConvoy();
     this.game.paused = true;
     const seconds = Math.max(0, Math.floor(this.game.clock.elapsedTime - this.startedAt));
     const result = { success, reason, mission: this.missions[Math.min(this.index, 2)].title, kills: this.game.combat.totalKills, score: this.game.combat.score, seconds, aircraft: this.game.aircraft.name };
