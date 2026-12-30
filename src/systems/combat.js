@@ -34,6 +34,18 @@ export class Combat {
     this.ciraEncounterStarted = false;
   }
 
+  addEnemyShot(shot) {
+    const maxEnemyShots = 48;
+    if (this.enemyShots.length >= maxEnemyShots) {
+      const oldest = this.enemyShots.shift();
+      if (oldest) {
+        oldest.userData.dead = true;
+        this.game.scene.remove(oldest);
+      }
+    }
+    this.enemyShots.push(shot);
+  }
+
   clearEnemyShots(radius = 16) {
     const origin = this.game.jet.position;
     let cleared = 0;
@@ -712,7 +724,7 @@ export class Combat {
               const shot=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshBasicMaterial({color:target.archetype.color}));
               shot.position.copy(muzzle);
               shot.userData.velocity=player.clone().add(new THREE.Vector3(spread*4,0,0)).sub(muzzle).normalize().multiplyScalar(94);
-              shot.userData.damage=8; this.game.scene.add(shot); this.enemyShots.push(shot);
+              shot.userData.damage=8; this.game.scene.add(shot); this.addEnemyShot(shot);
             }
           }
         } else if(target.redlineHeat>0){
@@ -814,7 +826,7 @@ export class Combat {
               const aim=new THREE.Vector3(predictedX+offset,this.game.jet.position.y, this.game.jet.position.z);
               const shot=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),new THREE.MeshBasicMaterial({color:0xc4d0d5}));
               shot.position.copy(muzzle); shot.userData.velocity=aim.sub(muzzle).normalize().multiplyScalar(78); shot.userData.damage=7;
-              this.game.scene.add(shot); this.enemyShots.push(shot);
+              this.game.scene.add(shot); this.addEnemyShot(shot);
             }
           }
         }
@@ -843,7 +855,7 @@ export class Combat {
             const shot=new THREE.Mesh(new THREE.SphereGeometry(.23,8,6),new THREE.MeshBasicMaterial({color:craft.palette.accent}));
             shot.position.copy(muzzle);
             shot.userData.velocity=player.clone().add(new THREE.Vector3(side*3.5,0,0)).sub(muzzle).normalize().multiplyScalar(76);
-            shot.userData.damage=8; this.game.scene.add(shot); this.enemyShots.push(shot);
+            shot.userData.damage=8; this.game.scene.add(shot); this.addEnemyShot(shot);
           }
         }
       }
@@ -861,7 +873,7 @@ export class Combat {
             const aim = player.clone().add(new THREE.Vector3(side*4.2,0,0));
             shot.userData.velocity = aim.sub(muzzle).normalize().multiplyScalar(58);
             shot.userData.damage = 13; shot.userData.heavy = true;
-            this.game.scene.add(shot); this.enemyShots.push(shot);
+            this.game.scene.add(shot); this.addEnemyShot(shot);
           }
         }
       }
@@ -876,7 +888,7 @@ export class Combat {
         shot.userData.velocity = this.game.jet.position.clone().sub(shot.position).normalize().multiplyScalar(target.archetype?.style === 'heavy' ? 62 : target.archetype?.style === 'ace' ? 88 : 75);
         shot.userData.damage = target.archetype?.style === 'heavy' ? 12 : target.archetype?.style === 'ace' ? 9 : 7;
         this.game.scene.add(shot);
-        this.enemyShots.push(shot);
+        this.addEnemyShot(shot);
       }
       if (!target.decoy && target.hp > 0 && target.group.position.distanceTo(this.game.jet.position) < 2.5) {
         target.hp = 0;
@@ -1077,7 +1089,7 @@ export class Combat {
           shot.userData.damage = 10;
           shot.userData.heavy = true;
           this.game.scene.add(shot);
-          this.enemyShots.push(shot);
+          this.addEnemyShot(shot);
         }
         document.querySelector('#warning').textContent = 'CARRIER BATTERIES // INCOMING HEAVY VOLLEY';
       }
