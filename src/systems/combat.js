@@ -25,6 +25,7 @@ export class Combat {
     this.wingmanShots = [];
     this.wingmenSpawned = false;
     this.wingmanAssists = 0;
+    this.lockDisruption = 0;
   }
 
   deployFlares() {
@@ -44,6 +45,7 @@ export class Combat {
   }
 
   toggleLock() {
+    if (this.lockDisruption > 0) { document.querySelector('#warning').textContent = 'VEIL EMPRESS // TARGETING SYSTEM JAMMED'; return; }
     if (this.lockedTarget) { this.lockedTarget = null; document.querySelector('#warning').textContent = 'TARGET LOCK RELEASED'; return; }
     const candidates = [];
     for (const target of this.targets) if (target.hp > 0 && target.group.position.z < -8) candidates.push({kind:'drone',target,distance:target.group.position.distanceTo(this.game.jet.position)});
@@ -102,13 +104,14 @@ export class Combat {
     this.enemyFire = 1.5;
     this.cooldown = 0;
     this.flareCooldown = 0;
+    this.lockDisruption = 0;
     this.score = 0;
     this.totalKills = 0;
     for (const missile of this.missiles) this.game.scene.remove(missile.mesh);
     this.missiles = []; this.missileAmmo = this.game.missileCapacity || 6; this.lockedTarget = null;
     for (const wingman of this.wingmen) this.game.scene.remove(wingman.group);
     for (const shot of this.wingmanShots) this.game.scene.remove(shot);
-    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false;
+    this.wingmen = []; this.wingmanShots = []; this.wingmenSpawned = false; this.wingmanAssists = 0; this.namedAceSpawned = false; this.serenEncounterStarted = false;
   }
 
   spawnWingmen() {
@@ -276,6 +279,33 @@ export class Combat {
     const craft = ENEMY_LEADER_AIRCRAFT[characterId];
     if (!craft || this.targets.some(target => target.leaderId === characterId)) return;
     const group = new THREE.Group();
+    if (characterId === 'seren-valk') {
+      const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.9,roughness:.2,emissive:craft.palette.emissive,emissiveIntensity:.9});
+      const trim = new THREE.MeshBasicMaterial({color:craft.palette.accent});
+      const fuselage = new THREE.Mesh(new THREE.ConeGeometry(.72,7.8,6),hull);
+      fuselage.rotation.x=-Math.PI/2; group.add(fuselage);
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(.52,12,8),new THREE.MeshStandardMaterial({color:0x171a2c,metalness:.8,roughness:.12,emissive:0x423b70,emissiveIntensity:.8}));
+      canopy.scale.set(.8,.55,2.1); canopy.position.set(0,.48,-.75); group.add(canopy);
+      for (const side of [-1,1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(4.7,.16,1.15),hull);
+        wing.position.set(side*2.15,0,.55); wing.rotation.y=side*.32; group.add(wing);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(.16,1.2,1.9),hull);
+        fin.position.set(side*1.05,.55,2.15); fin.rotation.z=side*-.2; group.add(fin);
+        const channel = new THREE.Mesh(new THREE.BoxGeometry(.22,.12,3.2),trim);
+        channel.position.set(side*.52,-.28,1.15); group.add(channel);
+      }
+      const jammer = new THREE.Mesh(new THREE.TorusGeometry(4.1,.07,8,48),new THREE.MeshBasicMaterial({color:craft.palette.accent,transparent:true,opacity:.42}));
+      jammer.rotation.x=Math.PI/2; group.add(jammer);
+      group.position.set(0,8,-185);
+      this.game.scene.add(group);
+      const archetype={id:craft.id,hp:craft.combat.health,speed:craft.combat.speed,fireRate:craft.combat.fireRate,color:craft.palette.accent,emissive:craft.palette.emissive,scale:1.1,style:'stealth'};
+      this.targets.push({group,hp:craft.combat.health,maxHp:craft.combat.health,archetype,leaderId:characterId,leaderName:'Seren Valk',namedAce:{name:'Seren Valk',callsign:'VEIL',craft:craft.name},fire:1.3,phase:1.4,maneuver:0,maneuverTimer:1.5,strafeDir:1,evasion:0,attackRun:true,jamCooldown:2.5,jamPulse:0});
+      const warning=document.querySelector('#warning');
+      if(warning) warning.textContent='ELECTRONIC WARFARE // SEREN VALK · VEIL EMPRESS INBOUND';
+      const objective=document.querySelector('#objective');
+      if(objective) objective.textContent='MISSION 03 // BREAK VEIL EMPRESS JAMMING TO RESTORE MISSILE LOCK';
+      return;
+    }
     const hull = new THREE.MeshStandardMaterial({color:craft.palette.primary,metalness:.88,roughness:.26,emissive:craft.palette.emissive,emissiveIntensity:.75});
     const trim = new THREE.MeshStandardMaterial({color:craft.palette.accent,metalness:.72,roughness:.24,emissive:craft.palette.emissive,emissiveIntensity:1.2});
     // DREAD SOVEREIGN: broad command fuselage, raised twin fins and armoured shoulder nacelles.
@@ -309,6 +339,7 @@ export class Combat {
 
   update(dt) {
     this.flareCooldown = Math.max(0, this.flareCooldown - dt);
+    this.lockDisruption = Math.max(0, this.lockDisruption - dt);
     const missileStatus = document.querySelector('#missile-status');
     if (missileStatus) missileStatus.textContent = 'MISSILES '+this.missileAmmo+'/'+(this.game.missileCapacity||6)+' · FLARES '+(this.flareCooldown > 0 ? this.flareCooldown.toFixed(1)+'s' : 'READY');
     for (const effect of this.effects) {
@@ -406,6 +437,20 @@ export class Combat {
       if (target.namedAce) target.group.position.x = THREE.MathUtils.clamp(target.group.position.x + Math.sin(this.game.clock.elapsedTime * 4.2) * 3.2 * dt, -17, 17);
       target.group.rotation.y += dt * (target.evasion > 0 ? 4.2 : 1.7) * agility;
       target.group.rotation.z = THREE.MathUtils.damp(target.group.rotation.z, -target.strafeDir * (target.evasion > 0 ? .55 : .2), 4, dt);
+      if (target.leaderId === 'seren-valk' && target.hp > 0) {
+        target.jamCooldown -= dt;
+        target.jamPulse = Math.max(0, (target.jamPulse || 0) - dt);
+        if (target.jamCooldown <= 0 && target.group.position.distanceTo(this.game.jet.position) < 95) {
+          target.jamCooldown = 7.5;
+          target.jamPulse = 1.8;
+          this.lockDisruption = 1.8;
+          this.lockedTarget = null;
+          const warning = document.querySelector('#warning');
+          if (warning) warning.textContent = 'VEIL EMPRESS // ELECTRONIC ATTACK · TARGET LOCK LOST';
+        }
+        const jammerRing = target.group.children.find(child => child.geometry?.type === 'TorusGeometry');
+        if (jammerRing) { jammerRing.material.opacity = target.jamPulse > 0 ? .95 : .28; jammerRing.scale.setScalar(target.jamPulse > 0 ? 1.18 : 1); }
+      }
       target.fire -= dt;
       if (target.fire <= 0 && target.group.position.z < -20) {
         target.fire = THREE.MathUtils.randFloat(...(target.archetype?.fireRate || [1.8,3.4]));
@@ -541,6 +586,9 @@ export class Combat {
     }
     this.enemyShots = this.enemyShots.filter(s => !s.userData.dead);
 
+    if (this.game.campaign.index === 2 && !this.targets.some(target => target.leaderId === 'seren-valk' && target.hp > 0)) {
+      if (!this.serenEncounterStarted) { this.serenEncounterStarted = true; this.spawnLeaderCraft('seren-valk'); }
+    }
     if (this.game.campaign.index === 1) {
       this.bossTimer += dt;
       if (!this.boss && this.bossTimer > 4) {
