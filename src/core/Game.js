@@ -32,6 +32,11 @@ export class Game {
     this.selectedAircraftId = localStorage.getItem('future-aircraft') || 'vanguard';
     this.aircraft = AIRCRAFT[this.selectedAircraftId] || AIRCRAFT.vanguard;
     this.progression = loadProgression();
+    try {
+      this.crewRelationships = JSON.parse(localStorage.getItem('future-crew-relationships-v1') || '{}');
+    } catch {
+      this.crewRelationships = {};
+    }
     this.pilotProfile = null;
     this.applyUpgrades();
     this.health = this.maxHealth;
@@ -149,7 +154,30 @@ export class Game {
       };
       const action=document.querySelector('#hq-console-action');
       this.hqLastConsoleKind=station?.userData.kind||null;
-      if(panel) panel.textContent=person ? person.userData.name+' // '+person.userData.role+' — “'+person.userData.dialogue+'”' : station ? station.userData.label+' — '+consoleReports[station.userData.kind] : 'NO INTERACTION IN RANGE // Move closer to a crew member or glowing terminal.';
+      if(person) {
+        const key=person.userData.name;
+        const record=this.crewRelationships[key]||{meetings:0,trust:0,flags:[]};
+        record.meetings+=1;
+        record.trust=Math.min(5,record.trust+1);
+        if(!record.flags.includes('MET')) record.flags.push('MET');
+        if(record.meetings>=2&&!record.flags.includes('RECOGNISED')) record.flags.push('RECOGNISED');
+        if(record.meetings>=4&&!record.flags.includes('TRUSTED')) record.flags.push('TRUSTED');
+        this.crewRelationships[key]=record;
+        localStorage.setItem('future-crew-relationships-v1',JSON.stringify(this.crewRelationships));
+        const followUps={
+          'Commander Darius Kane':'The bridge has your record. I expect you to protect the people behind every order.',
+          'Elara Quinn':'I have added a restricted signal fragment to your intelligence file. We will compare it after your next sortie.',
+          'Nyra Voss':'You do not have to prove you can fly alone. A wingmate is there for the moments you cannot see coming.',
+          'Riven Cross':'Every pilot has a reason for staying in this fight. I hope you remember yours when the sky turns against us.',
+          'Lyra Senn':'The signal is repeating in groups of three. I have marked the pattern, but I do not yet know who is transmitting.',
+          'Dr Adrian Sol':'The ECLIPSE core reacted to the last flight telemetry. I need more data before I can explain why.'
+        };
+        const line=record.meetings===1?person.userData.dialogue:(followUps[key]||'Good to see you again. The deck is holding, and the crew knows you are making time to listen.');
+        const standing=record.trust>=4?'TRUSTED CONTACT':record.trust>=2?'RECOGNISED':'NEW CONTACT';
+        if(panel) panel.textContent=key+' // '+person.userData.role+' // '+person.userData.schedule+' — “'+line+'” // RELATIONSHIP: '+standing+' · VISITS '+record.meetings;
+      } else if(panel) {
+        panel.textContent=station ? station.userData.label+' — '+consoleReports[station.userData.kind] : 'NO INTERACTION IN RANGE // Move closer to a crew member or glowing terminal.';
+      }
       if(action){ action.classList.toggle('hidden',!station); action.textContent=station ? ({command:'AUTHORISE SORTIE',hangar:'OPEN FLEET HANGAR',engineering:'OPEN UPGRADE BAY',intel:'OPEN CHARACTER DOSSIER',quarters:'OPEN PILOT RECORD'})[station.userData.kind] : 'OPEN SYSTEM'; }
     }
     if(!k.KeyE) this.hqInteractLatch=false;
