@@ -411,7 +411,7 @@ export class Combat {
           if(target.hp<=0){
             this.createExplosion(target.group.position.clone(),0x9b8cff,.7);
             this.game.scene.remove(target.group);
-            shot.userData.owner.kills++; this.addScore(50); this.totalKills++; this.game.campaign.onDroneDestroyed();
+            if(target.decoy){this.addScore(10);}else{shot.userData.owner.kills++; this.addScore(50); this.totalKills++; this.game.campaign.onDroneDestroyed();}
           }
         }
         this.game.scene.remove(shot); shot.userData.dead=true;
@@ -612,7 +612,7 @@ export class Combat {
         if (lock.kind === 'drone' && lock.target.hp > 0) {
           lock.target.hp = 0; this.game.scene.remove(lock.target.group);
           this.createExplosion(lock.target.group.position.clone(),0xff8a62,1.25);
-          this.addScore(100); this.totalKills++; this.game.campaign.onDroneDestroyed();
+          if(lock.target.decoy){this.addScore(10);}else{this.addScore(100); this.totalKills++; this.game.campaign.onDroneDestroyed();}
         } else if (lock.kind === 'core' && this.boss && lock.target.visible) {
           if (this.targets.some(target => target.leaderId === 'kael-draven' && target.hp > 0)) {
             const warning=document.querySelector('#warning');
