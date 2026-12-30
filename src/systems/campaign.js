@@ -4,7 +4,7 @@ export class Campaign {
   constructor(game) {
     this.game = game;
     this.missions = [
-      { id: '01', title: 'SHATTERED HORIZON', brief: 'Clear the hostile drone screen and secure the canyon approach.', target: 5 },
+      { id: '01', title: 'SHATTERED HORIZON', brief: 'Clear the hostile drone screen and secure the canyon approach.', target: 6 },
       { id: '02', title: 'IRON WRAITH', brief: 'Destroy all five exposed cores on the capital airship.', target: 1 },
       { id: '03', title: 'LAST LIGHT', brief: 'Escort the civilian evacuation transport to the extraction gate.', target: 1 }
     ];
@@ -30,7 +30,7 @@ export class Campaign {
     this.startedAt = this.game.clock.elapsedTime;
     this.ended = false;
     this.kills = 0;
-    this.render('MISSION 01 // DESTROY 5 HOSTILE DRONES');
+    this.render('MISSION 01 // DESTROY 6 HOSTILES · INTERCEPT CROW VECTOR');
   }
 
   render(message) {
