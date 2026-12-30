@@ -343,7 +343,7 @@ export class Combat {
             new THREE.MeshBasicMaterial({color:0xff4d42})
           );
           shot.position.copy(muzzle);
-          shot.userData.velocity = playerPosition.sub(muzzle).normalize().multiplyScalar(88);
+          shot.userData.velocity = playerPosition.clone().sub(muzzle).normalize().multiplyScalar(88);
           shot.userData.damage = 10;
           shot.userData.heavy = true;
           this.game.scene.add(shot);
