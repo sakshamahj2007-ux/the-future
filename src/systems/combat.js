@@ -313,6 +313,28 @@ export class Combat {
     return true;
   }
 
+  updateReaperVisuals(target, dt) {
+    const visual = target?.reaperVisual;
+    if (!visual) return false;
+    const crossfire = target.reaperPhase === 'crossfire';
+    const recovery = target.reaperPhase === 'recovery';
+    visual.phaseRing.rotation.z += dt * (recovery ? 2.8 : crossfire ? 1.9 : .8);
+    const pulse = .92 + Math.sin(this.game.clock.elapsedTime * (crossfire ? 10 : 4)) * .12;
+    visual.phaseRing.scale.setScalar(pulse * (recovery ? 1.18 : 1));
+    visual.phaseRing.material.color.setHex(recovery ? 0x69f5d0 : crossfire ? 0xff5578 : 0x9b4967);
+    visual.phaseRing.material.opacity = recovery ? .95 : crossfire ? .9 : .38;
+    visual.laneMarkers.forEach((marker, index) => {
+      marker.visible = crossfire;
+      marker.material.opacity = .55 + Math.sin(this.game.clock.elapsedTime * 12 + index) * .3;
+      marker.scale.setScalar(.9 + Math.sin(this.game.clock.elapsedTime * 12 + index) * .12);
+    });
+    visual.engines.forEach(engine => {
+      engine.material.color.setHex(recovery ? 0x65ffe0 : crossfire ? 0xff456d : 0xff9b62);
+      engine.material.emissiveIntensity = recovery ? 2.8 : crossfire ? 2.2 : 1.2;
+    });
+    return true;
+  }
+
   fireReaperCrossfire(target) {
     const player = this.game.jet.position.clone();
     for (const lane of [-1, 0, 1]) {
@@ -472,6 +494,22 @@ export class Combat {
     const insignia = new THREE.Mesh(new THREE.TorusGeometry(2.35, .075, 8, 32), edgeMat);
     insignia.rotation.x = Math.PI / 2;
     group.add(insignia);
+    const phaseRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.25, .095, 8, 48),
+      new THREE.MeshBasicMaterial({ color: 0x9b4967, transparent: true, opacity: .38, depthWrite: false })
+    );
+    phaseRing.rotation.x = Math.PI / 2;
+    group.add(phaseRing);
+    const laneMarkers = [-1, 0, 1].map(lane => {
+      const marker = new THREE.Mesh(
+        new THREE.TorusGeometry(.52, .055, 6, 18),
+        new THREE.MeshBasicMaterial({ color: 0xff5578, transparent: true, opacity: .7, depthWrite: false })
+      );
+      marker.position.set(lane * 5.2, -1.05, 1.1);
+      marker.visible = false;
+      group.add(marker);
+      return marker;
+    });
     group.position.set(0, 7, -185);
     this.game.scene.add(group);
     const archetype = { id:craft.id, hp:craft.combat.health, speed:craft.combat.speed, fireRate:craft.combat.fireRate, color:craft.palette.accent, emissive:craft.palette.emissive, scale:1.15, style:'ace' };
@@ -479,7 +517,8 @@ export class Combat {
       group, hp:craft.combat.health, maxHp:craft.combat.health, archetype, leaderId:'silas-veyr', leaderName:'Silas Veyr', namedAce:{name:'Silas Veyr',callsign:'REAPER',craft:craft.name},
       fire:.8, phase:1.7, maneuver:0, maneuverTimer:1.15,
       strafeDir:1, evasion:0, attackRun:true, aceBreak:0,
-      reaperPhase:'stalk', reaperPhaseTime:3.2, reaperVolleyCooldown:0, reaperRecovery:false
+      reaperPhase:'stalk', reaperPhaseTime:3.2, reaperVolleyCooldown:0, reaperRecovery:false,
+      reaperVisual:{ phaseRing, laneMarkers, engines:group.children.filter(child => child.geometry?.type === 'CylinderGeometry') }
     });
     const warning = document.querySelector('#warning');
     if (warning) warning.textContent = 'HOSTILE ACE // SILAS VEYR · REAPER // '+craft.name+' INBOUND';
@@ -868,10 +907,7 @@ export class Combat {
           target.reaperVolleyCooldown = 1.15;
         }
         target.group.position.z += (target.reaperPhase === 'recovery' ? -5 : target.reaperPhase === 'crossfire' ? 5 : 0) * dt;
-        const phaseGlow = target.reaperPhase === 'recovery' ? 2.2 : target.reaperPhase === 'crossfire' ? 1.7 : 1.15;
-        target.group.children.forEach(child => {
-          if (child.material?.emissiveIntensity !== undefined) child.material.emissiveIntensity = phaseGlow;
-        });
+        this.updateReaperVisuals(target, dt);
       }
       if(target.leaderId==='cira-dorne' && target.hp>0){
         target.redlineCooldown-=dt;
